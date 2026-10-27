@@ -2239,6 +2239,28 @@ textarea::placeholder {
   font-size: 12px;
 }
 
+/* ---------- 轮回之境·房间列表（复用角色管理卡片） ---------- */
+.realm-room-card {
+  position: relative;
+  overflow: hidden;
+}
+.realm-room-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0b2e20;
+  background: var(--ok);
+  border-radius: 999px;
+  padding: 2px 9px;
+  box-shadow: 0 2px 8px rgba(62, 203, 142, 0.4);
+}
+.realm-room-running:hover {
+  border-color: var(--ok);
+  box-shadow: 0 8px 24px rgba(62, 203, 142, 0.18);
+}
+
 /* 右下角悬浮「新建角色」按钮（圆形 + 十字） */
 .fab {
   position: fixed;
