@@ -556,6 +556,22 @@ html[data-theme='light'] .realm-app {
 }
 .realm-role-core-v { font-size: 15px; font-weight: 700; color: var(--rm-accent-bright); }
 .realm-role-core-k { font-size: 10px; color: var(--rm-muted); }
+.realm-role-skillgroup { display: flex; flex-direction: column; gap: 6px; }
+.realm-role-skillgroup-k {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: var(--rm-muted);
+  display: flex; align-items: center;
+}
+.realm-role-skillgroup-k::after { content: ''; flex: 1; margin-left: 6px; border-top: 1px dotted var(--rm-line-soft); }
+.realm-role-skills { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 8px; }
+.realm-role-skill {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 3px 8px;
+  background: var(--rm-panel-2);
+  border: 1px solid var(--rm-line-soft);
+  border-radius: 6px;
+}
+.realm-role-skill-name { font-size: 11px; color: var(--rm-ink-soft); }
+.realm-role-skill-value { font-size: 12px; font-weight: 700; color: var(--rm-ink); }
 
 /* ---------- 【5】页面最底部空槽位（整行通栏） ---------- */
 .realm-dock {

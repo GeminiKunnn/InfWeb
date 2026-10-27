@@ -163,6 +163,12 @@ const roleCore = [
   { label: '速度', value: '11' },
   { label: '晕抗', value: '4' },
 ];
+// 技能段（占位）：按 生理 / 心智 / 互动 分组，每项技能名 + 技能值
+const roleSkillGroups = [
+  { title: '生理系', skills: [['运动', '3'], ['肉搏', '2'], ['躲藏', '2'], ['求生', '1'], ['白刃', '2']] },
+  { title: '心智系', skills: [['学识', '4'], ['调查', '3'], ['神秘学', '5'], ['科学', '2'], ['医学', '1']] },
+  { title: '互动系', skills: [['感受', '4'], ['表达', '3'], ['交际', '2'], ['掩饰', '1'], ['胁迫', '2']] },
+];
 </script>
 
 <template>
@@ -429,6 +435,20 @@ const roleCore = [
               <div v-for="a in roleAttributes" :key="a.label" class="realm-role-attr">
                 <span class="realm-role-attr-k">{{ a.label }}</span>
                 <span class="realm-role-attr-v">{{ a.v }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 技能段：三系分组简表 -->
+          <div class="realm-role-block">
+            <div class="realm-role-blocktitle">技能</div>
+            <div v-for="g in roleSkillGroups" :key="g.title" class="realm-role-skillgroup">
+              <span class="realm-role-skillgroup-k">{{ g.title }}</span>
+              <div class="realm-role-skills">
+                <div v-for="[n, v] in g.skills" :key="n" class="realm-role-skill">
+                  <span class="realm-role-skill-name">{{ n }}</span>
+                  <span class="realm-role-skill-value">{{ v }}</span>
+                </div>
               </div>
             </div>
           </div>
