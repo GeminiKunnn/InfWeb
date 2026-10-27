@@ -136,6 +136,33 @@ const headerBtns = [
   { label: '角色卡', primary: true, danger: false },
   { label: '离开', primary: false, danger: true },
 ];
+
+// 角色面板（右侧「角色」标签）：角色总览的紧凑占位，仅展示不引用真实数据
+const roleProfile = {
+  name: '白夜荧',
+  icon: '🧙',
+  identity: '圣女 · 圣光使徒',
+  level: 'Lv.6',
+  race: '人类',
+  hp: '34/38',
+  hpPct: 89,
+  will: '22',
+  move: '9',
+  ac: '16',
+};
+const roleAttributes = [
+  { label: '力量', v: '2' }, { label: '敏捷', v: '3' }, { label: '耐力', v: '2' },
+  { label: '智力', v: '4' }, { label: '感知', v: '3' }, { label: '决心', v: '4' },
+  { label: '风度', v: '3' }, { label: '操控', v: '2' }, { label: '沉着', v: '3' },
+];
+const roleCore = [
+  { label: '意志', value: '22' },
+  { label: '移动', value: '9' },
+  { label: '物防', value: '12' },
+  { label: '魔防', value: '16' },
+  { label: '速度', value: '11' },
+  { label: '晕抗', value: '4' },
+];
 </script>
 
 <template>
@@ -374,8 +401,50 @@ const headerBtns = [
           <span class="realm-tab-empty">[骰子面板占位：常用骰组 / 历史掷骰]</span>
         </div>
 
-        <div class="realm-log" v-show="activeTab === '角色'">
-          <span class="realm-tab-empty">[角色面板占位：当前行动角色卡简表]</span>
+        <div class="realm-log realm-role" v-show="activeTab === '角色'">
+          <!-- 角色头卡 -->
+          <div class="realm-role-head">
+            <div class="realm-role-avatar">{{ roleProfile.icon }}</div>
+            <div class="realm-role-headinfo">
+              <div class="realm-role-name">{{ roleProfile.name }}</div>
+              <div class="realm-role-sub">{{ roleProfile.identity }} · {{ roleProfile.level }}</div>
+              <div class="realm-role-sub">{{ roleProfile.race }}</div>
+            </div>
+          </div>
+
+          <!-- 生命信息 -->
+          <div class="realm-role-block">
+            <div class="realm-role-blocktitle">生命信息</div>
+            <div class="realm-role-hprow">
+              <span class="realm-role-hplabel">生命</span>
+              <div class="realm-role-hpbar"><i :style="{ width: roleProfile.hpPct + '%' }"></i></div>
+              <span class="realm-role-hpnum">{{ roleProfile.hp }}</span>
+            </div>
+          </div>
+
+          <!-- 属性段：九项属性 -->
+          <div class="realm-role-block">
+            <div class="realm-role-blocktitle">属性</div>
+            <div class="realm-role-attrs">
+              <div v-for="a in roleAttributes" :key="a.label" class="realm-role-attr">
+                <span class="realm-role-attr-k">{{ a.label }}</span>
+                <span class="realm-role-attr-v">{{ a.v }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 核心数值（防御/派生） -->
+          <div class="realm-role-block">
+            <div class="realm-role-blocktitle">防御与派生</div>
+            <div class="realm-role-core">
+              <div v-for="c in roleCore" :key="c.label" class="realm-role-coreitem">
+                <span class="realm-role-core-v">{{ c.value }}</span>
+                <span class="realm-role-core-k">{{ c.label }}</span>
+              </div>
+            </div>
+          </div>
+
+          <span class="realm-tab-empty">（角色总览占位，仅供展示）</span>
         </div>
 
         <div class="realm-inputbar">

@@ -40,7 +40,61 @@
   --rm-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
   --rm-radius: 12px;
 
+  /* 语义辅助变量（衬底 / 输入 / 标签底色 / 半透明遮罩），浅色主题另行覆盖 */
+  --rm-track: rgba(255, 255, 255, 0.07);
+  --rm-input-bg: rgba(255, 255, 255, 0.05);
+  --rm-chip-bg: rgba(9, 12, 16, 0.72);
+  --rm-overlay: rgba(12, 15, 20, 0.88);
+  --rm-grid-line: rgba(120, 140, 170, 0.10);
+  --rm-vignette: rgba(7, 9, 12, 0.70);
+  --rm-on-accent: #0b0e12;
+  --rm-map-1: #20262f;
+  --rm-map-2: #151a21;
+  --rm-map-3: #0e1218;
+
   color: var(--rm-ink);
+}
+
+/* 浅色主题：覆盖战斗界面配色，跟随 <html data-theme="light"> */
+html[data-theme='light'] .realm-app {
+  --rm-bg: #eef1f5;
+  --rm-bg-deep: #e6eaf0;
+  --rm-panel: #ffffff;
+  --rm-panel-2: #f4f6f9;
+  --rm-panel-3: #e9edf3;
+  --rm-raise: #dfe4ec;
+  --rm-line: #d6dbe3;
+  --rm-line-soft: #e0e5ec;
+  --rm-ink: #262e3b;
+  --rm-ink-soft: #46505f;
+  --rm-muted: #75808f;
+  --rm-faint: #9aa3af;
+
+  --rm-accent: #4c6be0;
+  --rm-accent-bright: #3a57c9;
+  --rm-accent-weak: rgba(76, 107, 224, 0.13);
+  --rm-accent-line: rgba(76, 107, 224, 0.5);
+
+  --rm-hp: #1e9f66;
+  --rm-hp-weak: rgba(30, 159, 102, 0.14);
+  --rm-mp: #3d7fdb;
+  --rm-mp-weak: rgba(61, 127, 219, 0.14);
+  --rm-danger: #d64841;
+  --rm-danger-weak: rgba(214, 72, 65, 0.13);
+  --rm-ok: #22a06d;
+
+  --rm-shadow: 0 8px 26px rgba(30, 40, 60, 0.16);
+
+  --rm-track: rgba(0, 0, 0, 0.07);
+  --rm-input-bg: rgba(0, 0, 0, 0.04);
+  --rm-chip-bg: rgba(255, 255, 255, 0.85);
+  --rm-overlay: rgba(255, 255, 255, 0.92);
+  --rm-grid-line: rgba(60, 80, 110, 0.14);
+  --rm-vignette: rgba(30, 40, 60, 0.12);
+  --rm-on-accent: #ffffff;
+  --rm-map-1: #e7ebf0;
+  --rm-map-2: #d5dbe3;
+  --rm-map-3: #c4cbd5;
 }
 
 /* ---------- 整体：战斗界面铺满内容区（realm 页时 .content.realm-host 去掉内边距） ---------- */
@@ -180,13 +234,13 @@
 .realm-mcard-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .realm-mcard-name { font-size: 13px; font-weight: 700; color: var(--rm-ink); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .realm-mcard-class { font-size: 11px; color: var(--rm-muted); }
-.realm-hpbar, .realm-mpbar { height: 7px; border-radius: 4px; background: rgba(255,255,255,.06); overflow: hidden; position: relative; }
+.realm-hpbar, .realm-mpbar { height: 7px; border-radius: 4px; background: var(--rm-track); overflow: hidden; position: relative; }
 .realm-hpbar > i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, var(--rm-hp), var(--rm-ok)); border-radius: 4px; }
 .realm-mpbar > i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, var(--rm-mp), #8ec2ff); border-radius: 4px; }
 /* MP 点状显示 */
 .realm-mp-dots { display: flex; gap: 3px; }
 .realm-mp-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--rm-mp); }
-.realm-mp-dot.off { background: rgba(255,255,255,.12); }
+.realm-mp-dot.off { background: var(--rm-track); }
 .realm-mcard-tag {
   position: absolute;
   right: 8px;
@@ -243,7 +297,7 @@
 }
 .realm-tgt-name { font-size: 14px; font-weight: 700; color: var(--rm-ink); white-space: nowrap; }
 .realm-tgt-hp { flex: 1 1 auto; max-width: 320px; min-width: 0; }
-.realm-tgt-hpbar { height: 9px; border-radius: 5px; background: rgba(255,255,255,.08); overflow: hidden; position: relative; flex: none; }
+.realm-tgt-hpbar { height: 9px; border-radius: 5px; background: var(--rm-track); overflow: hidden; position: relative; flex: none; }
 .realm-tgt-hpbar > i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #d9b04a, #f0c95e); border-radius: 5px; } /* 目标血条用暖黄，契合目标感 */
 .realm-tgt-stats { display: flex; gap: 12px; margin-left: auto; white-space: nowrap; }
 .realm-tgt-stat { display: flex; flex-direction: column; align-items: center; gap: 1px; flex: none; }
@@ -277,7 +331,7 @@
   align-items: center;
   gap: 14px;
   padding: 10px 16px;
-  background: rgba(12, 15, 20, 0.88);
+  background: var(--rm-overlay);
   border: 1px solid var(--rm-line);
   border-radius: 12px;
   box-shadow: var(--rm-shadow);
@@ -288,7 +342,7 @@
 .realm-ap { display: flex; gap: 8px; }
 .realm-ap-item { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: var(--rm-muted); }
 .realm-ap-item b { font-size: 12px; color: var(--rm-ink-soft); font-weight: 700; }
-.realm-endturn { background: var(--rm-accent); color: #0b0e12; border: none; border-radius: 8px; padding: 8px 18px; font-size: 13px; font-weight: 700; }
+.realm-endturn { background: var(--rm-accent); color: var(--rm-on-accent); border: none; border-radius: 8px; padding: 8px 18px; font-size: 13px; font-weight: 700; }
 
 /* 地图区（核心） */
 .realm-map { position: relative; flex: 1 1 auto; overflow: hidden; min-height: 0; }
@@ -296,18 +350,18 @@
   position: absolute; inset: 0;
   /* 纯色地图底（区别于周边面板色，后续可替换为写实背景图） */
   background:
-    radial-gradient(120% 120% at 50% 0%, #20262f 0%, #151a21 55%, #0e1218 100%);
+    radial-gradient(120% 120% at 50% 0%, var(--rm-map-1) 0%, var(--rm-map-2) 55%, var(--rm-map-3) 100%);
 }
 .realm-map-grid {
   position: absolute; inset: 0;
   /* 半透明网格线 */
   background-image:
-    linear-gradient(to right, rgba(120, 140, 170, 0.10) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(120, 140, 170, 0.10) 1px, transparent 1px);
+    linear-gradient(to right, var(--rm-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--rm-grid-line) 1px, transparent 1px);
   background-size: 46px 46px;
 }
 /* 地图遮罩：让网格边缘向四周淡出，突出战斗焦点 */
-.realm-map-vignette { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 90px 30px rgba(7,9,12,.7); }
+.realm-map-vignette { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 90px 30px var(--rm-vignette); }
 
 /* Token */
 .realm-token {
@@ -334,13 +388,13 @@
 .realm-token.player .realm-token-core { border-color: var(--rm-ok); box-shadow: 0 0 0 2px rgba(126,226,176,.18); }
 .realm-token.selected { z-index: 3; }
 .realm-token.selected .realm-token-core { box-shadow: 0 0 0 3px var(--rm-accent), 0 0 20px rgba(111,141,255,.7); border-color: var(--rm-accent-bright); }
-.realm-token-name { font-size: 10px; color: var(--rm-ink-soft); background: rgba(9,12,16,.72); padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+.realm-token-name { font-size: 10px; color: var(--rm-ink-soft); background: var(--rm-chip-bg); padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
 .realm-token-hpchip {
   position: absolute;
   left: -6px; top: -6px;
   min-width: 20px; height: 16px;
   padding: 0 4px;
-  background: #0b0e13;
+  background: var(--rm-chip-bg);
   border: 1px solid var(--rm-line-strong, #39465a);
   border-radius: 4px;
   display: grid; place-items: center;
@@ -414,7 +468,7 @@
 .realm-inputbar { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--rm-line); }
 .realm-input {
   flex: 1 1 auto;
-  background: rgba(255,255,255,.05);
+  background: var(--rm-input-bg);
   border: 1px solid var(--rm-line);
   border-radius: 9px;
   padding: 8px 12px;
@@ -422,7 +476,7 @@
   font-size: 12px;
 }
 .realm-input::placeholder { color: var(--rm-faint); }
-.realm-send { flex: 0 0 auto; background: var(--rm-accent); color: #0b0e12; border: none; border-radius: 9px; padding: 8px 16px; font-size: 12px; font-weight: 700; }
+.realm-send { flex: 0 0 auto; background: var(--rm-accent); color: var(--rm-on-accent); border: none; border-radius: 9px; padding: 8px 16px; font-size: 12px; font-weight: 700; }
 
 /* 滚动条（暗色沉浸） */
 .realm-app ::-webkit-scrollbar { width: 9px; height: 9px; }
@@ -455,6 +509,53 @@
 
 /* 右侧标签页空白面板占位 */
 .realm-tab-empty { color: var(--rm-faint); font-size: 12px; padding: 8px 2px; }
+
+/* 角色面板：右侧「角色」标签 · 角色总览紧凑占位 */
+.realm-role { gap: 12px; }
+.realm-role-head { display: flex; align-items: center; gap: 12px; padding: 6px 4px 2px; }
+.realm-role-avatar {
+  flex: none;
+  width: 52px; height: 52px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, var(--rm-panel-3), var(--rm-faint));
+  border: 1px solid var(--rm-line);
+  display: grid; place-items: center;
+  font-size: 26px;
+}
+.realm-role-headinfo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.realm-role-name { font-size: 17px; font-weight: 800; color: var(--rm-ink); }
+.realm-role-sub { font-size: 11px; color: var(--rm-muted); }
+.realm-role-block { display: flex; flex-direction: column; gap: 8px; }
+.realm-role-blocktitle {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: var(--rm-muted);
+  display: flex; align-items: center;
+}
+.realm-role-blocktitle::after { content: ''; flex: 1; margin-left: 8px; border-top: 1px solid var(--rm-line-soft); }
+.realm-role-hprow { display: flex; align-items: center; gap: 8px; }
+.realm-role-hplabel { flex: none; font-size: 11px; color: var(--rm-muted); }
+.realm-role-hpbar { flex: 1 1 auto; height: 9px; border-radius: 5px; background: var(--rm-track); overflow: hidden; position: relative; }
+.realm-role-hpbar > i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #1f9d66, var(--rm-ok)); border-radius: 5px; }
+.realm-role-hpnum { flex: none; font-size: 12px; font-weight: 700; color: var(--rm-ink); }
+.realm-role-attrs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.realm-role-attr {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 7px 4px;
+  background: var(--rm-panel-2);
+  border: 1px solid var(--rm-line-soft);
+  border-radius: 8px;
+}
+.realm-role-attr-k { font-size: 10px; color: var(--rm-muted); }
+.realm-role-attr-v { font-size: 18px; font-weight: 800; color: var(--rm-ink); }
+.realm-role-core { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.realm-role-coreitem {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 6px 2px;
+  background: var(--rm-panel-2);
+  border: 1px solid var(--rm-line-soft);
+  border-radius: 8px;
+}
+.realm-role-core-v { font-size: 15px; font-weight: 700; color: var(--rm-accent-bright); }
+.realm-role-core-k { font-size: 10px; color: var(--rm-muted); }
 
 /* ---------- 【5】页面最底部空槽位（整行通栏） ---------- */
 .realm-dock {
