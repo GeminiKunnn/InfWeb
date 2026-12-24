@@ -1,14 +1,21 @@
 import { describe, it, expect } from 'vitest';
 import {
+  actionConversionHint,
+  allCombatantsPlaced,
   attackKey,
   buildMonsterPayload,
   canAccessRoomTab,
+  canActAsCurrent,
   canSyncPlayerActor,
   chebyshevDistance,
   describeOp,
+  diceRollInputSummary,
+  diceRollModeLabel,
+  diceRollTitle,
   findControlledPlayerActor,
   friendlyError,
   healthSummary,
+  isCombatantPlaced,
   isPlayerCharacterActor,
   isRevisionConflict,
   normalizeRewardForCompare,
@@ -26,6 +33,42 @@ describe('冒险房间纯逻辑', () => {
     expect(chebyshevDistance({ x: 2, y: 3 }, { x: 3, y: 4 })).toBe(1);
     expect(chebyshevDistance({ x: 2, y: 3 }, { x: 2, y: 3 })).toBe(0);
     expect(chebyshevDistance({ x: 0, y: 0 }, { x: 4, y: 1 })).toBe(4);
+  });
+
+  it('setup 草稿要求至少一个单位且全部 x/y 已放置（0 也是已放置）', () => {
+    expect(isCombatantPlaced({ x: 0, y: 0 })).toBe(true);
+    expect(isCombatantPlaced({ x: null, y: 0 })).toBe(false);
+    expect(isCombatantPlaced({})).toBe(false);
+    expect(allCombatantsPlaced([])).toBe(false);
+    expect(allCombatantsPlaced([{ x: 0, y: 0 }])).toBe(true);
+    expect(allCombatantsPlaced([{ x: 0, y: 0 }, { x: null, y: null }])).toBe(false);
+  });
+
+  it('当前行动者只能由控制者本人或房主操作', () => {
+    const current = { actorId: 'a1', controllerUserId: 2 };
+    expect(canActAsCurrent(current, 2, false)).toBe(true);
+    expect(canActAsCurrent(current, 1, true)).toBe(true);
+    expect(canActAsCurrent(current, 3, false)).toBe(false);
+    expect(canActAsCurrent(null, 2, true)).toBe(false);
+  });
+
+  it('动作转化提示：移动 0 但标准仍有剩余时可用', () => {
+    expect(actionConversionHint({ standard: 1, move: 0 }, 'move')).toBe('将转化标准动作');
+    expect(actionConversionHint({ standard: 0, move: 1 }, 'move')).toBe('');
+    expect(actionConversionHint({ standard: 0, move: 0 }, 'move')).toBe('');
+    expect(actionConversionHint({ standard: 1, move: 0 }, 'swift')).toBe('将转化标准动作');
+    expect(actionConversionHint({ standard: 1, move: 0 }, 'reaction')).toBe('');
+  });
+
+  it('共享掷骰统一 { id, result }：摘要区分 ww 与 sum 并只读 result 字段', () => {
+    expect(diceRollModeLabel('ww')).toBe('骰池 .ww');
+    expect(diceRollModeLabel('sum')).toBe('常规求和');
+    expect(diceRollTitle({ mode: 'ww', label: '' })).toBe('骰池 .ww');
+    expect(diceRollTitle({ mode: 'sum', label: '伤害' })).toBe('伤害');
+    expect(diceRollInputSummary({ mode: 'sum', count: 3, sides: 6, modifier: 1 })).toBe('3d6 + 1');
+    expect(diceRollInputSummary({ mode: 'sum', count: 3, sides: 6, modifier: -2 })).toBe('3d6 − 2');
+    expect(diceRollInputSummary({ mode: 'ww', count: 10, explodeOn: 10 })).toContain('10 颗 d10');
+    expect(diceRollInputSummary({ mode: 'ww', count: 10, explodeOn: 10 })).toContain('加骰阈值 ≥ 10');
   });
 
   it('攻击 key 支持 monster / base / specialAttack / spell 的 kind + id', () => {
@@ -163,6 +206,14 @@ describe('房间权限与角色卡同步逻辑', () => {
     expect(ownerTabs.find((tab) => tab.id === 'battle').badge).toBe('进行中');
     expect(ownerTabs.find((tab) => tab.id === 'actors').badge).toBe(2);
     expect(ownerTabs.find((tab) => tab.id === 'rewards').badge).toBe(1);
+
+    const setupTabs = visibleRoomTabs({
+      activeEncounter: null, setupEncounter: { id: 'setup-1' },
+      maps: [], monsters: [], actors: [], rests: [], rewards: [],
+    }, true);
+    expect(setupTabs.find((tab) => tab.id === 'battle').badge).toBe('初始化中');
+    const memberSetupTabs = visibleRoomTabs({ setupEncounter: { id: 'setup-1' } }, false);
+    expect(memberSetupTabs.find((tab) => tab.id === 'battle').badge).toBe('');
   });
 
   it('只把当前用户控制的非 NPC 角色卡识别为我的玩家角色', () => {

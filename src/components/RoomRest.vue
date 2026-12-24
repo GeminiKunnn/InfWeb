@@ -20,7 +20,7 @@ const characterActors = computed(() => (
 ));
 const rests = computed(() => (Array.isArray(current.value?.rests) ? current.value.rests : []));
 const inCombat = computed(() => !!(
-  current.value && (current.value.activeEncounter || room.value.mode === 'combat')
+  current.value && (current.value.activeEncounter || current.value.setupEncounter || room.value.mode === 'combat')
 ));
 
 const localError = ref('');
@@ -169,7 +169,7 @@ function restDetailText(kind, detail) {
           <p class="adv-hint">仅探索模式且无 active 遭遇时可开始；由房主提交参与者与每人选择。最近 24 小时短休总计 ≤ 240 分钟、长休总计 ≤ 480 分钟。</p>
         </div>
         <span class="adv-badge" :class="inCombat ? 'adv-badge-danger' : 'adv-badge-ok'">
-          {{ inCombat ? '战斗中 · 不可休息' : '探索模式 · 可休息' }}
+          {{ inCombat ? '遭遇准备 / 战斗中 · 不可休息' : '探索模式 · 可休息' }}
         </span>
       </div>
 
@@ -231,7 +231,7 @@ function restDetailText(kind, detail) {
             <button type="submit" class="adv-btn primary" :disabled="roomState.busy || inCombat">
               {{ roomState.busy ? '处理中…' : (restForm.type === 'short' ? '开始并完成短休（120 分钟）' : '开始并完成长休（480 分钟）') }}
             </button>
-            <span v-if="inCombat" class="adv-hint">战斗模式期间不能休息，请先结束当前遭遇。</span>
+            <span v-if="inCombat" class="adv-hint">战斗初始化或战斗期间不能休息，请先取消初始化或结束当前遭遇。</span>
           </div>
         </form>
       </template>

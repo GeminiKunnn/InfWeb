@@ -138,6 +138,73 @@ describe('backend-api 客户端', () => {
     expect(JSON.parse(syncInit.body)).toEqual({ revision: 5 });
   });
 
+  it('战斗初始化、行动与通用工具按新契约调用接口', async () => {
+    setAuthToken('room-token');
+    const fetchMock = vi.fn(async () => response({ json: { ok: true } }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api.rooms.createEncounter('room 1', { revision: 5, name: '伏击', mapId: 'map-1' });
+    expect(fetchMock.mock.calls[0][0]).toBe('http://api.example.test/api/rooms/room%201/encounters');
+    expect(fetchMock.mock.calls[0][1].method).toBe('POST');
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ revision: 5, name: '伏击', mapId: 'map-1' });
+
+    await api.rooms.startCombat('enc 1', 9);
+    expect(fetchMock.mock.calls[1][0]).toBe('http://api.example.test/api/encounters/enc%201/start');
+    expect(fetchMock.mock.calls[1][1].method).toBe('POST');
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ revision: 9 });
+
+    await api.rooms.addCombatant('enc 1', { revision: 9, actorId: 'actor 1', team: 'party' });
+    expect(fetchMock.mock.calls[2][0]).toBe('http://api.example.test/api/encounters/enc%201/combatants');
+    expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual({ revision: 9, actorId: 'actor 1', team: 'party' });
+
+    await api.rooms.removeCombatant('enc 1', 'actor 1', 10);
+    expect(fetchMock.mock.calls[3][0]).toBe('http://api.example.test/api/encounters/enc%201/combatants/actor%201');
+    expect(fetchMock.mock.calls[3][1].method).toBe('DELETE');
+    expect(JSON.parse(fetchMock.mock.calls[3][1].body)).toEqual({ revision: 10 });
+
+    await api.rooms.cancelEncounter('enc 1', 11);
+    expect(fetchMock.mock.calls[4][0]).toBe('http://api.example.test/api/encounters/enc%201');
+    expect(fetchMock.mock.calls[4][1].method).toBe('DELETE');
+    expect(JSON.parse(fetchMock.mock.calls[4][1].body)).toEqual({ revision: 11 });
+
+    await api.rooms.moveCombatant('enc 1', 'actor 1', { revision: 12, x: 2, y: 3 });
+    expect(fetchMock.mock.calls[5][0]).toBe('http://api.example.test/api/encounters/enc%201/combatants/actor%201/move');
+    expect(fetchMock.mock.calls[5][1].method).toBe('POST');
+    expect(JSON.parse(fetchMock.mock.calls[5][1].body)).toEqual({ revision: 12, x: 2, y: 3 });
+
+    await api.rooms.blockCombatant('enc 1', 'actor 1', { revision: 13, mode: 'weaponry' });
+    expect(fetchMock.mock.calls[6][0]).toBe('http://api.example.test/api/encounters/enc%201/combatants/actor%201/block');
+    expect(JSON.parse(fetchMock.mock.calls[6][1].body)).toEqual({ revision: 13, mode: 'weaponry' });
+
+    await api.rooms.measureEncounter('enc 1', { fromX: 1, fromY: 2, toX: 3, toY: 4 });
+    expect(fetchMock.mock.calls[7][0]).toBe('http://api.example.test/api/encounters/enc%201/tools/measure?fromX=1&fromY=2&toX=3&toY=4');
+    expect(fetchMock.mock.calls[7][1].method).toBe('GET');
+
+    await api.rooms.rollEncounterDice('enc 1', { revision: 14, mode: 'sum', count: 2, sides: 6 });
+    expect(fetchMock.mock.calls[8][0]).toBe('http://api.example.test/api/encounters/enc%201/tools/roll');
+    expect(JSON.parse(fetchMock.mock.calls[8][1].body)).toEqual({ revision: 14, mode: 'sum', count: 2, sides: 6 });
+
+    await api.rooms.addEncounterMarker('enc 1', { revision: 15, x: 1, y: 2, label: '火' });
+    expect(fetchMock.mock.calls[9][0]).toBe('http://api.example.test/api/encounters/enc%201/tools/markers');
+    expect(JSON.parse(fetchMock.mock.calls[9][1].body)).toEqual({ revision: 15, x: 1, y: 2, label: '火' });
+
+    await api.rooms.deleteEncounterMarker('enc 1', 'mk 1', 16);
+    expect(fetchMock.mock.calls[10][0]).toBe('http://api.example.test/api/encounters/enc%201/tools/markers/mk%201');
+    expect(fetchMock.mock.calls[10][1].method).toBe('DELETE');
+    expect(JSON.parse(fetchMock.mock.calls[10][1].body)).toEqual({ revision: 16 });
+
+    await api.rooms.rollEncounterDice('enc 1', {
+      revision: 17, mode: 'ww', count: 10, explodeOn: 10, label: '攻击检定',
+    });
+    expect(fetchMock.mock.calls[11][0]).toBe('http://api.example.test/api/encounters/enc%201/tools/roll');
+    expect(fetchMock.mock.calls[11][1].method).toBe('POST');
+    expect(JSON.parse(fetchMock.mock.calls[11][1].body)).toEqual({
+      revision: 17, mode: 'ww', count: 10, explodeOn: 10, label: '攻击检定',
+    });
+
+    expect(api.rooms.rollInitiative).toBeUndefined();
+  });
+
   it('304 条件请求与 204 空响应返回 null', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => response({ status: 304 })));
     expect(await api.resources.list('"etag"')).toBeNull();

@@ -282,7 +282,7 @@ export const api = {
       `/api/rooms/${enc(roomId)}/actors/${enc(actorId)}/range?cells=${enc(cells)}`,
     ),
 
-    startEncounter: (roomId, body) => apiFetch(`/api/rooms/${enc(roomId)}/encounters`, {
+    createEncounter: (roomId, body) => apiFetch(`/api/rooms/${enc(roomId)}/encounters`, {
       method: 'POST', body,
     }),
     listEncounters: (roomId) => apiFetch(`/api/rooms/${enc(roomId)}/encounters`),
@@ -290,6 +290,17 @@ export const api = {
     updateEncounter: (encounterId, body) => apiFetch(`/api/encounters/${enc(encounterId)}`, {
       method: 'PATCH', body,
     }),
+    cancelEncounter: (encounterId, revision) => apiFetch(`/api/encounters/${enc(encounterId)}`, {
+      method: 'DELETE', body: { revision },
+    }),
+    addCombatant: (encounterId, body) => apiFetch(
+      `/api/encounters/${enc(encounterId)}/combatants`,
+      { method: 'POST', body },
+    ),
+    removeCombatant: (encounterId, actorId, revision) => apiFetch(
+      `/api/encounters/${enc(encounterId)}/combatants/${enc(actorId)}`,
+      { method: 'DELETE', body: { revision } },
+    ),
     addMonsterToEncounter: (encounterId, body) => apiFetch(
       `/api/encounters/${enc(encounterId)}/monsters`,
       { method: 'POST', body },
@@ -298,8 +309,16 @@ export const api = {
       `/api/encounters/${enc(encounterId)}/combatants/${enc(actorId)}/position`,
       { method: 'PUT', body },
     ),
-    rollInitiative: (encounterId, body) => apiFetch(
-      `/api/encounters/${enc(encounterId)}/initiative`,
+    startCombat: (encounterId, revision) => apiFetch(
+      `/api/encounters/${enc(encounterId)}/start`,
+      { method: 'POST', body: { revision } },
+    ),
+    moveCombatant: (encounterId, actorId, body) => apiFetch(
+      `/api/encounters/${enc(encounterId)}/combatants/${enc(actorId)}/move`,
+      { method: 'POST', body },
+    ),
+    blockCombatant: (encounterId, actorId, body) => apiFetch(
+      `/api/encounters/${enc(encounterId)}/combatants/${enc(actorId)}/block`,
       { method: 'POST', body },
     ),
     nextTurn: (encounterId, body) => apiFetch(
@@ -313,6 +332,21 @@ export const api = {
     endEncounter: (encounterId, body) => apiFetch(
       `/api/encounters/${enc(encounterId)}/end`,
       { method: 'POST', body },
+    ),
+    measureEncounter: (encounterId, { fromX, fromY, toX, toY }) => apiFetch(
+      `/api/encounters/${enc(encounterId)}/tools/measure?fromX=${enc(fromX)}&fromY=${enc(fromY)}&toX=${enc(toX)}&toY=${enc(toY)}`,
+    ),
+    rollEncounterDice: (encounterId, body) => apiFetch(
+      `/api/encounters/${enc(encounterId)}/tools/roll`,
+      { method: 'POST', body },
+    ),
+    addEncounterMarker: (encounterId, body) => apiFetch(
+      `/api/encounters/${enc(encounterId)}/tools/markers`,
+      { method: 'POST', body },
+    ),
+    deleteEncounterMarker: (encounterId, markerId, revision) => apiFetch(
+      `/api/encounters/${enc(encounterId)}/tools/markers/${enc(markerId)}`,
+      { method: 'DELETE', body: { revision } },
     ),
 
     rest: (roomId, body) => apiFetch(`/api/rooms/${enc(roomId)}/rests`, {

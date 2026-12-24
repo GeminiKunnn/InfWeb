@@ -66,6 +66,13 @@ export const TEAM_LABELS = {
   neutral: '中立',
 };
 
+export const TURN_ACTION_LABELS = {
+  standard: '标准',
+  move: '移动',
+  swift: '迅捷',
+  reaction: '反应',
+};
+
 export const OWNER_ONLY_ROOM_TABS = ['maps', 'monsters', 'rewards', 'ops'];
 
 export function canAccessRoomTab(tabId, isOwner) {
@@ -85,7 +92,7 @@ export function visibleRoomTabs(snapshot, isOwner) {
   const rewards = Array.isArray(c.rewards) ? c.rewards : [];
   const tabs = [
     { id: 'overview', label: '探索总览' },
-    { id: 'battle', label: '战斗', badge: c.activeEncounter ? '进行中' : '' },
+    { id: 'battle', label: '战斗', badge: c.activeEncounter ? '进行中' : (isOwner && c.setupEncounter ? '初始化中' : '') },
     { id: 'maps', label: '地图', badge: maps.length },
     { id: 'monsters', label: '怪物预设', badge: monsters.length },
     { id: 'actors', label: '角色动态', badge: actors.length },
@@ -139,6 +146,60 @@ export function clampCell(value, size) {
 export function chebyshevDistance(a, b) {
   if (!a || !b) return null;
   return Math.max(Math.abs(toInteger(a.x) - toInteger(b.x)), Math.abs(toInteger(a.y) - toInteger(b.y)));
+}
+
+/** 参战单位是否已经放置到战斗地图（x/y 均可为 0，需与 null 区分）。 */
+export function isCombatantPlaced(combatant) {
+  return !!combatant && Number.isInteger(combatant.x) && Number.isInteger(combatant.y);
+}
+
+/** 至少一个参战单位且全部已放置时才能由房主开始战斗。 */
+export function allCombatantsPlaced(combatants) {
+  const list = Array.isArray(combatants) ? combatants : [];
+  return list.length > 0 && list.every(isCombatantPlaced);
+}
+
+/**
+ * 当前行动者是否可由该用户操作：只有当前行动者的控制者本人或房主可以。
+ */
+export function canActAsCurrent(currentCombatant, userId, isOwner) {
+  if (!currentCombatant) return false;
+  if (isOwner === true) return true;
+  return userId !== null && userId !== undefined && currentCombatant.controllerUserId === userId;
+}
+
+/** 原始动作已用完但可按「标准→移动→迅捷」向下转化时，给按钮的提示文案。 */
+export function actionConversionHint(actions, kind) {
+  const a = actions || {};
+  const left = toInteger(a[kind], 0);
+  if (left > 0) return '';
+  if (kind === 'move') return toInteger(a.standard, 0) > 0 ? '将转化标准动作' : '';
+  if (kind === 'swift') {
+    return (toInteger(a.move, 0) > 0 || toInteger(a.standard, 0) > 0) ? '将转化标准动作' : '';
+  }
+  return '';
+}
+
+export function diceRollModeLabel(mode) {
+  return mode === 'ww' ? '骰池 .ww' : '常规求和';
+}
+
+/** 掷骰结果统一为 { id, result }：标题只读 result.label / result.mode。 */
+export function diceRollTitle(result) {
+  const r = result || {};
+  const label = String(r.label || '').trim();
+  return label || diceRollModeLabel(r.mode);
+}
+
+/** 掷骰输入摘要：常规求和展示 nDs±M；骰池展示骰数与加骰阈值。 */
+export function diceRollInputSummary(result) {
+  const r = result || {};
+  if (r.mode === 'ww') {
+    return `${toInteger(r.count, 0)} 颗 d10 · 加骰阈值 ≥ ${toInteger(r.explodeOn, 10)}`;
+  }
+  const modifier = toInteger(r.modifier, 0);
+  const modifierText = modifier === 0 ? '' : (modifier > 0 ? ` + ${modifier}` : ` − ${Math.abs(modifier)}`);
+  return `${toInteger(r.count, 0)}d${toInteger(r.sides, 0)}${modifierText}`;
 }
 
 export function emptyReward() {
@@ -320,6 +381,27 @@ const ERROR_TRANSLATIONS = [
   ['health slots intact+b+l+a must equal maxHealth', '生命槽总和必须等于最大生命值（完好 + B + L + A = 最大生命）'],
   ['Target does not have this buff', '目标没有该状态'],
   ['Room is not in an active combat encounter', '当前没有进行中的战斗遭遇'],
+  ['Encounter is not active', '该遭遇当前不是正式战斗'],
+  ['Encounter is not in setup', '该遭遇当前不是初始化草稿'],
+  ['Encounter has ended', '遭遇已经结束'],
+  ['Room already has an encounter in setup', '当前已有初始化中的遭遇'],
+  ['Only character actors can be selected as character combatants', '只有角色动态对象（character）可以被选为参战角色'],
+  ['Actor is already a combatant in this encounter', '该单位已经在本遭遇中'],
+  ['Combatant not found', '遭遇中不存在该参战单位'],
+  ['Encounter has no combatants', '遭遇还没有参战单位'],
+  ['All combatants must be placed before starting combat', '还有参战单位未放置，不能开始战斗'],
+  ['Only the current combatant can take actions', '只有当前行动者可以行动'],
+  ['Only the current combatant controller or room owner can end this turn', '只有当前行动者的控制者或房主可以结束回合'],
+  ['No standard action remaining this turn', '本回合已没有可用的标准动作'],
+  ['No move action remaining this turn', '本回合已没有可用的移动动作'],
+  ['Destination exceeds movement range', '目标距离超过移动力'],
+  ['Destination must differ from the current position', '移动目标不能是当前所在格'],
+  ['Combatant is not placed on the battle map', '该参战单位尚未放置在战斗地图上'],
+  ['Marker not found', '地图标记不存在'],
+  ['mode must be brawl or weaponry', '格挡模式必须为 brawl 或 weaponry'],
+  ['count must be at most 100', '骰子数量不能超过 100'],
+  ['sides must be between 2 and 1000', '骰子面数需在 2–1000 之间'],
+  ['modifier must be an integer between -1000 and 1000', '调整值需为 -1000–1000 的整数'],
   ['Both actor and target must be placed on the battle map', '施放者与目标都必须已经放置在战斗地图上'],
   ['Both attacker and target must be placed on the battle map', '攻击者与目标都必须已经放置在战斗地图上'],
   ['image exceeds', '图片超过 5 MiB 上限'],

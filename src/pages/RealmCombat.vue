@@ -25,6 +25,9 @@ import { resolveRoomTab, roomClockLabel, visibleRoomTabs } from '../js/room-util
 
 const { go } = useApp();
 
+const POLL_INTERVAL_MS = 5000;
+let pollTimer = null;
+
 const activeTab = ref('overview');
 const current = computed(() => roomState.current);
 const room = computed(() => current.value && current.value.room);
@@ -39,13 +42,25 @@ watch(visibleActiveTab, (tab) => {
   if (activeTab.value !== tab) activeTab.value = tab;
 });
 
+async function pollRoom() {
+  if (!backend.token || !roomState.current || roomState.busy || roomState.currentLoading) return;
+  if (typeof document !== 'undefined' && document.hidden) return;
+  await refreshRoom(undefined, { silent: true });
+}
+
 onMounted(() => {
   if (backend.token && !roomState.current && roomState.selectedId) {
     refreshRoom(roomState.selectedId);
   }
+  // 轮询最新快照，让成员端在房主开始战斗或他人行动后自动看到变化。
+  pollTimer = window.setInterval(pollRoom, POLL_INTERVAL_MS);
 });
 
 onBeforeUnmount(() => {
+  if (pollTimer !== null) {
+    window.clearInterval(pollTimer);
+    pollTimer = null;
+  }
   releaseMapImages();
 });
 

@@ -113,7 +113,7 @@ const pageProps = computed(() => {
             <span>登出</span>
           </button>
           <div class="user-menu-sep"></div>
-          <div class="user-menu-ver">v0.1.0</div>
+          <div class="user-menu-ver">v0.1.1</div>
         </div>
       </div>
     </aside>

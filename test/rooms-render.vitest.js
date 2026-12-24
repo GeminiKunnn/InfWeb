@@ -32,6 +32,7 @@ function makeSnapshot() {
     characterId: 'char-1', controllerUserId: 2,
     name: '英雄甲', icon: '🧙', color: '#6f8dff', maxHealth: 13, maxWillpower: 8, armor: 2,
     initiativeBonus: 2, movementCells: 5,
+    blockOptions: { brawl: 2, weaponry: 4 },
     attacks: [{ id: 'whiteblade', name: '白刃攻击', kind: 'base', dp: 8, extraSuccess: 1, damageCap: 5, rangeCells: 1, damageType: 'physical', severity: 'L' }],
     state: { health, willpower: { current: 5, max: 8 }, energyPools: [{ id: 'mana', name: '魔力池', current: 3, max: 6 }], attributeDamage: { strength: 1 } },
     effects: [{ id: 'effect-1', actorId: 'actor-1', buffId: 'burn', name: '燃烧', note: '持续', stacks: 2, maxStacks: 3 }],
@@ -47,14 +48,37 @@ function makeSnapshot() {
     effects: [], dead: false, unconscious: false,
   };
   const activeEncounter = {
-    id: 'enc-1', roomId: 'room-1', mapId: 'battle-1', name: '首战', status: 'active', round: 2,
-    currentCombatantId: 'comb-1',
+    id: 'enc-1', roomId: 'room-1', mapId: 'battle-1', name: '首战', status: 'active', phase: 'active', round: 2,
+    currentCombatantId: 'comb-1', currentActorId: 'actor-1',
     reward: { dStory: 1, score: 2, xp: 3, items: [{ itemId: 'potion', qty: 2 }] },
     outcome: null,
     map: maps[1],
+    turnOrder: [
+      { order: 1, combatantId: 'comb-1', actorId: 'actor-1', name: '英雄甲', team: 'party', initiative: 9, isCurrent: true },
+      { order: 2, combatantId: 'comb-2', actorId: 'actor-2', name: '地精一号', team: 'enemy', initiative: 4, isCurrent: false },
+    ],
+    diceRolls: [
+      { id: 'roll-1', result: { mode: 'sum', label: '先攻测试', count: 2, sides: 10, modifier: 1, rolls: [7, 8], total: 16 } },
+      { id: 'roll-2', result: { mode: 'ww', label: '骰池测试', count: 3, explodeOn: 10, rolls: [10, 8, 2, 5], successes: 2, explosions: 1 } },
+    ],
+    markers: [
+      { id: 'marker-1', encounterId: 'enc-1', userId: 2, label: '危险区', color: '#ffd166', x: 1, y: 1, createdAt: '2026-01-01T00:00:00Z' },
+    ],
     combatants: [
-      { id: 'comb-1', encounterId: 'enc-1', actorId: 'actor-1', name: '英雄甲', kind: 'character', icon: '🧙', color: '#6f8dff', team: 'party', x: 0, y: 0, initiative: 9, initiativeBonus: 2, movementCells: 5, dead: false, unconscious: false },
-      { id: 'comb-2', encounterId: 'enc-1', actorId: 'actor-2', name: '地精一号', kind: 'monster', icon: '👹', color: '#4a8', team: 'enemy', x: 0, y: 0, initiative: 4, initiativeBonus: 1, movementCells: 3, dead: false, unconscious: false },
+      {
+        id: 'comb-1', encounterId: 'enc-1', actorId: 'actor-1', name: '英雄甲', kind: 'character', controllerUserId: 2,
+        icon: '🧙', color: '#6f8dff', team: 'party', x: 0, y: 0, initiative: 9, initiativeBonus: 2, movementCells: 5,
+        isCurrent: true, actions: { standard: 1, move: 0, swift: 1, reaction: 1 },
+        availableActions: { standard: true, move: true, swift: true, reaction: true }, blockArmor: 2,
+        dead: false, unconscious: false,
+      },
+      {
+        id: 'comb-2', encounterId: 'enc-1', actorId: 'actor-2', name: '地精一号', kind: 'monster', controllerUserId: 1,
+        icon: '👹', color: '#4a8', team: 'enemy', x: 0, y: 0, initiative: 4, initiativeBonus: 1, movementCells: 3,
+        isCurrent: false, actions: { standard: 1, move: 1, swift: 1, reaction: 1 },
+        availableActions: { standard: true, move: true, swift: true, reaction: true }, blockArmor: 0,
+        dead: false, unconscious: false,
+      },
     ],
   };
   return {
@@ -69,6 +93,7 @@ function makeSnapshot() {
     }],
     actors: [actor, monster],
     activeEncounter,
+    setupEncounter: null,
     rewards: [
       { id: 'reward-1', roomId: 'room-1', encounterId: 'enc-1', title: '胜利奖励', status: 'pending', rewards: { dStory: 1, score: 2, xp: 3, items: [] }, note: '', createdAt: '2026-01-01T00:00:00Z' },
     ],
@@ -118,10 +143,18 @@ describe('Vue SSR 渲染冒烟', () => {
     const overview = await render(RoomOverview);
     expect(overview).toContain('探索场景');
     expect(overview).toContain('基本冒险流程');
+    expect(overview).toContain('遭遇历史');
     const battle = await render(RoomBattle);
-    expect(battle).toContain('自动攻击结算');
-    expect(battle).toContain('参战单位与位置');
+    expect(battle).not.toContain('遭遇历史');
+    expect(battle).toContain('行动次序');
     expect(battle).toContain('英雄甲');
+    expect(battle).toContain('测距');
+    expect(battle).toContain('共享掷骰');
+    expect(battle).toContain('地图标记');
+    expect(battle).toContain('当前行动者');
+    expect(battle).toContain('结束回合');
+    expect(battle).not.toContain('投先攻');
+    expect(battle).not.toContain('点击坐标放置');
     const maps = await render(RoomMaps);
     expect(maps).toContain('上传地图');
     const monsters = await render(RoomMonsters);
@@ -169,8 +202,10 @@ describe('成员可见性与角色卡同步渲染', () => {
 
     const battle = await render(RoomBattle);
     expect(battle).toContain('成员可见战斗图（5 × 4 格）');
-    expect(battle).toContain('参战单位与位置');
-    expect(battle).toContain('自动攻击结算');
+    expect(battle).toContain('行动次序');
+    expect(battle).toContain('测距');
+    expect(battle).toContain('共享掷骰');
+    expect(battle).toContain('地图标记');
     expect(battle).toContain('英雄甲');
     expect(battle).not.toContain('开始遭遇并进入战斗模式');
     expect(battle).not.toContain('添加怪物到遭遇');
@@ -285,5 +320,109 @@ describe('成员可见性与角色卡同步渲染', () => {
     expect(html).toContain('role="switch"');
     expect(html).toContain('aria-checked="true"');
     expect(html).toContain('已开启');
+  });
+});
+
+function makeSetupSnapshot() {
+  const snapshot = makeSnapshot();
+  snapshot.activeEncounter = null;
+  snapshot.room.mode = 'exploration';
+  snapshot.actors.push({
+    ...snapshot.actors[0], id: 'actor-npc', isNpc: true, controllerUserId: 1,
+    characterId: 'char-npc', name: '主持人 NPC',
+  });
+  snapshot.setupEncounter = {
+    id: 'setup-1', roomId: 'room-1', mapId: 'battle-1', name: '布置测试', status: 'setup', phase: 'setup', round: 0,
+    currentCombatantId: null,
+    reward: { dStory: 1, score: 2, xp: 3, items: [] },
+    outcome: null,
+    map: snapshot.maps[1],
+    combatants: [
+      {
+        id: 'sc-1', encounterId: 'setup-1', actorId: 'actor-1', name: '英雄甲', kind: 'character', controllerUserId: 2,
+        icon: '🧙', color: '#6f8dff', team: 'party', x: 0, y: 0, initiative: null, initiativeBonus: 2, movementCells: 5,
+        isCurrent: false, actions: { standard: 1, move: 1, swift: 1, reaction: 1 },
+        availableActions: { standard: true, move: true, swift: true, reaction: true }, blockArmor: 0,
+        dead: false, unconscious: false,
+      },
+      {
+        id: 'sc-2', encounterId: 'setup-1', actorId: 'actor-2', name: '地精一号', kind: 'monster', controllerUserId: 1,
+        icon: '👹', color: '#4a8', team: 'enemy', x: null, y: null, initiative: null, initiativeBonus: 1, movementCells: 3,
+        isCurrent: false, actions: { standard: 1, move: 1, swift: 1, reaction: 1 },
+        availableActions: { standard: true, move: true, swift: true, reaction: true }, blockArmor: 0,
+        dead: false, unconscious: false,
+      },
+    ],
+  };
+  return snapshot;
+}
+
+describe('战斗初始化 / 动作栏 / 行动次序渲染', () => {
+  beforeEach(() => {
+    backend.token = 'test-token';
+    backend.user = { id: 1, username: 'gm' };
+    mapImages.urls['battle-1'] = 'data:image/png;base64,';
+  });
+
+  it('房主创建后先显示 setup 草稿、未放置高亮与开始/取消入口', async () => {
+    roomState.current = makeSetupSnapshot();
+    const html = await render(RoomBattle);
+    expect(html).toContain('战斗初始化草稿');
+    expect(html).toContain('初始化中');
+    expect(html).toContain('开始战斗');
+    expect(html).toContain('取消初始化');
+    expect(html).toContain('待放置（拖到地图上）');
+    expect(html).toContain('未放置');
+    expect(html).toContain('adv-combatant-unplaced');
+    expect(html).toContain('主持人 NPC');
+    expect(html).toContain('加入战斗');
+    expect(html).toContain('加入怪物');
+    expect(html).not.toContain('当前进行中的遭遇');
+    expect(html).not.toContain('投先攻');
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>开始战斗<\/button>/);
+  });
+
+  it('成员快照 setupEncounter 为 null 时不显示任何初始化草稿界面', async () => {
+    backend.user = { id: 2, username: 'player' };
+    const snapshot = makeSetupSnapshot();
+    snapshot.setupEncounter = null;
+    roomState.current = snapshot;
+    const html = await render(RoomBattle);
+    expect(html).toContain('当前没有进行中的遭遇');
+    expect(html).not.toContain('战斗初始化草稿');
+    expect(html).not.toContain('初始化中');
+    expect(html).not.toContain('取消初始化');
+    expect(html).not.toContain('待放置');
+    expect(html).not.toContain('开始战斗</button>');
+  });
+
+  it('正式战斗显示 turnOrder 行动次序、动作剩余与格挡技能等级', async () => {
+    backend.user = { id: 2, username: 'player' };
+    roomState.current = makeMemberSnapshot();
+    const html = await render(RoomBattle);
+    expect(html).toContain('行动次序');
+    expect(html).toContain('先攻 9');
+    expect(html).toContain('当前行动者');
+    expect(html).toContain('将转化标准动作');
+    expect(html).toContain('肉搏格挡（技能 2）');
+    expect(html).toContain('白刃格挡（技能 4）');
+    expect(html).toContain('格挡 2');
+    expect(html).not.toContain('坐标放置 / 移动');
+    expect(html).not.toContain('投先攻');
+  });
+
+  it('非当前行动者的成员看到等待提示且行动按钮禁用', async () => {
+    backend.user = { id: 2, username: 'player' };
+    const snapshot = makeMemberSnapshot();
+    snapshot.activeEncounter.currentCombatantId = 'comb-2';
+    snapshot.activeEncounter.currentActorId = 'actor-2';
+    snapshot.activeEncounter.combatants[0].isCurrent = false;
+    snapshot.activeEncounter.combatants[1].isCurrent = true;
+    snapshot.activeEncounter.turnOrder[0].isCurrent = false;
+    snapshot.activeEncounter.turnOrder[1].isCurrent = true;
+    roomState.current = snapshot;
+    const html = await render(RoomBattle);
+    expect(html).toContain('等待 地精一号 的行动');
+    expect(html).toContain('<fieldset class="adv-action-commands" disabled>');
   });
 });

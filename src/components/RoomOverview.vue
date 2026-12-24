@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { backend, roomState } from '../js/room-store.js';
 import { ensureMapImage, mapImages } from '../js/map-images.js';
 import { formatDateText, roomClockLabel } from '../js/room-utils.js';
+import RoomEncounterHistory from './RoomEncounterHistory.vue';
 
 const emit = defineEmits(['navigate']);
 
@@ -50,7 +51,7 @@ const checklist = computed(() => {
       { label: '创建房间', done: true, tab: 'overview' },
       { label: '查看当前探索场景', done: !!sceneMap.value, tab: 'overview' },
       { label: '玩家加入角色动态对象', done: actors.value.some((actor) => actor.kind === 'character'), tab: 'actors' },
-      { label: '开始 / 进行战斗遭遇', done: !!c.activeEncounter || c.room?.mode === 'combat', tab: 'battle' },
+      { label: '开始 / 进行战斗遭遇', done: !!c.activeEncounter || !!c.setupEncounter || c.room?.mode === 'combat', tab: 'battle' },
       { label: '短休 / 长休', done: rests.value.length > 0, tab: 'rest' },
     ];
   }
@@ -61,7 +62,7 @@ const checklist = computed(() => {
     { label: '上传并选择探索地图', done: !!sceneMap.value, tab: 'maps' },
     { label: '玩家加入角色动态对象', done: actors.value.some((actor) => actor.kind === 'character'), tab: 'actors' },
     { label: '维护怪物预设', done: monsters.value.length > 0, tab: 'monsters' },
-    { label: '开始 / 进行战斗遭遇', done: !!c.activeEncounter || c.room?.mode === 'combat', tab: 'battle' },
+    { label: '开始 / 进行战斗遭遇', done: !!c.activeEncounter || !!c.setupEncounter || c.room?.mode === 'combat', tab: 'battle' },
     { label: '胜利后结算奖励', done: settled, tab: 'rewards' },
     { label: '短休 / 长休', done: resting, tab: 'rest' },
   ];
@@ -120,7 +121,11 @@ const checklist = computed(() => {
         <div><span>动态对象</span><b>{{ actors.length }} 个</b><small>角色 {{ actors.filter((a) => a.kind === 'character').length }} / 怪物 {{ actors.filter((a) => a.kind === 'monster').length }}</small></div>
         <div v-if="isOwner"><span>怪物预设 / 地图</span><b>{{ monsters.length }} / {{ maps.length }}</b><small>场景、战斗地图与怪物模板</small></div>
         <div v-else><span>当前探索场景</span><b>{{ sceneMap ? (sceneMap.name || '已设置') : '未设置' }}</b><small>{{ sceneMap?.mimeType || '由房主选择场景地图' }}</small></div>
-        <div><span>当前遭遇</span><b>{{ current.activeEncounter ? current.activeEncounter.name : '无' }}</b><small>{{ current.activeEncounter ? `第 ${current.activeEncounter.round} 轮` : '探索中可休息、推进时间' }}</small></div>
+        <div>
+          <span>当前遭遇</span>
+          <b>{{ current.activeEncounter ? current.activeEncounter.name : (current.setupEncounter ? `${current.setupEncounter.name} · 初始化中` : '无') }}</b>
+          <small>{{ current.activeEncounter ? `第 ${current.activeEncounter.round} 轮` : (current.setupEncounter ? '战斗初始化草稿 · 仅房主可见' : '探索中可休息、推进时间') }}</small>
+        </div>
         <div v-if="isOwner"><span>奖励账目</span><b>{{ rewards.length }} 笔</b><small>待处理 {{ rewards.filter((r) => r && r.status === 'pending').length }} 笔</small></div>
         <div v-else><span>角色卡同步</span><b>{{ allowCharacterSync ? '已开启' : '未开启' }}</b><small>世界设置 · 由房主控制</small></div>
       </div>
@@ -170,5 +175,7 @@ const checklist = computed(() => {
         </div>
       </div>
     </section>
+
+    <RoomEncounterHistory />
   </div>
 </template>
