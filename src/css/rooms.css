@@ -2030,3 +2030,40 @@ select.adv-input.small-input { width: auto; min-width: 120px; }
   text-align: right;
   word-break: break-all;
 }
+
+/* Level / 特性点击标题折叠 */
+.adv-editor-collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 2px 6px 2px 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: color 0.15s ease;
+}
+
+.adv-editor-collapse-btn:hover {
+  color: var(--accent-bright);
+}
+
+.adv-editor-chevron {
+  display: inline-block;
+  width: 12px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  flex: none;
+}
+
+.adv-editor-level-card.is-collapsed,
+.adv-editor-feature-card.is-collapsed,
+.adv-editor-nested-feature.is-collapsed {
+  gap: 0;
+}

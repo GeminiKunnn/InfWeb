@@ -1,6 +1,6 @@
 <script setup>
 // 模块化 Effect → Op 编辑器组件：支持全部 9 种后端注册 op，并支持 grantAttack / grantSpell 内嵌特性递归编辑。
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import {
   buildAddBonusTarget,
   createEmptyFeature,
@@ -94,8 +94,25 @@ function removeNestedFeature(idx) {
   props.op.features.splice(idx, 1);
 }
 
+const nestedCollapsed = ref({});
+
+function isNestedCollapsed(key) {
+  return Boolean(key && nestedCollapsed.value[key]);
+}
+
+function toggleNestedCollapsed(key) {
+  if (!key) return;
+  nestedCollapsed.value = {
+    ...nestedCollapsed.value,
+    [key]: !nestedCollapsed.value[key],
+  };
+}
+
 function addNestedOp(feature) {
   feature.ops.push(createEmptyOp('addBuff'));
+  if (feature._key) {
+    nestedCollapsed.value = { ...nestedCollapsed.value, [feature._key]: false };
+  }
 }
 
 function removeNestedOp(feature, idx) {
@@ -355,49 +372,67 @@ function removeNestedOp(feature, idx) {
           <b>攻击附加特性（features[]：{{ (op.features || []).length }}）</b>
           <button type="button" class="adv-btn ghost small" @click="addNestedFeature">+ 添加攻击特性</button>
         </div>
-        <div v-for="(nf, nIdx) in op.features" :key="nf._key" class="adv-editor-nested-feature">
-          <div class="adv-form-grid four">
-            <label class="adv-field">
-              <span>特性 id *</span>
-              <input v-model="nf.id" class="adv-input" type="text" />
-            </label>
-            <label class="adv-field">
-              <span>特性名称 *</span>
-              <input v-model="nf.name" class="adv-input" type="text" />
-            </label>
-            <label class="adv-field">
-              <span>触发时机 (triggerList)</span>
-              <div style="display:flex;gap:6px;align-items:center;">
-                <input v-model="nf.hasTrigger" type="checkbox" />
-                <select
-                  v-model="nf.triggerCondition"
-                  class="adv-input"
-                  :disabled="!nf.hasTrigger"
-                >
-                  <option v-for="tr in triggerOptions" :key="tr.id" :value="tr.id">
-                    {{ tr.label }}
-                  </option>
-                </select>
-              </div>
-              <small v-if="nf.hasTrigger && triggerDescription(nf.triggerCondition)" class="adv-hint">
-                {{ triggerDescription(nf.triggerCondition) }}
-              </small>
-            </label>
-            <div class="adv-field adv-field-end" style="display:flex;gap:6px;flex-direction:row;">
+        <div
+          v-for="(nf, nIdx) in op.features"
+          :key="nf._key"
+          class="adv-editor-nested-feature"
+          :class="{ 'is-collapsed': isNestedCollapsed(nf._key) }"
+        >
+          <div class="adv-editor-subhead">
+            <button
+              type="button"
+              class="adv-editor-collapse-btn"
+              :aria-expanded="!isNestedCollapsed(nf._key)"
+              @click="toggleNestedCollapsed(nf._key)"
+            >
+              <span class="adv-editor-chevron">{{ isNestedCollapsed(nf._key) ? '▸' : '▾' }}</span>
+              <b>内嵌特性 #{{ nIdx + 1 }}：{{ nf.name || nf.id || '未命名特性' }}（{{ (nf.ops || []).length }} 个 Effect）</b>
+            </button>
+            <div class="adv-actions">
               <button type="button" class="adv-btn ghost small" @click="addNestedOp(nf)">+ Effect</button>
               <button type="button" class="adv-btn danger small" @click="removeNestedFeature(nIdx)">删特性</button>
             </div>
           </div>
-          <ResourceOpEditor
-            v-for="(nop, nopIdx) in nf.ops"
-            :key="nop._key"
-            :op="nop"
-            :index="nopIdx"
-            :schema="schema"
-            :has-parent-trigger="nf.hasTrigger"
-            :nested="true"
-            @remove="removeNestedOp(nf, nopIdx)"
-          />
+          <template v-if="!isNestedCollapsed(nf._key)">
+            <div class="adv-form-grid three">
+              <label class="adv-field">
+                <span>特性 id *</span>
+                <input v-model="nf.id" class="adv-input" type="text" />
+              </label>
+              <label class="adv-field">
+                <span>特性名称 *</span>
+                <input v-model="nf.name" class="adv-input" type="text" />
+              </label>
+              <label class="adv-field">
+                <span>触发时机 (triggerList)</span>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <input v-model="nf.hasTrigger" type="checkbox" />
+                  <select
+                    v-model="nf.triggerCondition"
+                    class="adv-input"
+                    :disabled="!nf.hasTrigger"
+                  >
+                    <option v-for="tr in triggerOptions" :key="tr.id" :value="tr.id">
+                      {{ tr.label }}
+                    </option>
+                  </select>
+                </div>
+                <small v-if="nf.hasTrigger && triggerDescription(nf.triggerCondition)" class="adv-hint">
+                  {{ triggerDescription(nf.triggerCondition) }}
+                </small>
+              </label>
+            </div>
+            <ResourceOpEditor
+              v-for="(nop, nopIdx) in nf.ops"
+              :key="nop._key"
+              :op="nop"
+              :index="nopIdx"
+              :schema="schema"
+              :has-parent-trigger="nf.hasTrigger"
+              :nested="true"
+              @remove="removeNestedOp(nf, nopIdx)"
+            />
+          </template>
         </div>
       </div>
     </template>
@@ -496,49 +531,67 @@ function removeNestedOp(feature, idx) {
           <b>法术附加特性（features[]：{{ (op.features || []).length }}）</b>
           <button type="button" class="adv-btn ghost small" @click="addNestedFeature">+ 添加法术特性</button>
         </div>
-        <div v-for="(nf, nIdx) in op.features" :key="nf._key" class="adv-editor-nested-feature">
-          <div class="adv-form-grid four">
-            <label class="adv-field">
-              <span>特性 id *</span>
-              <input v-model="nf.id" class="adv-input" type="text" />
-            </label>
-            <label class="adv-field">
-              <span>特性名称 *</span>
-              <input v-model="nf.name" class="adv-input" type="text" />
-            </label>
-            <label class="adv-field">
-              <span>触发时机 (triggerList)</span>
-              <div style="display:flex;gap:6px;align-items:center;">
-                <input v-model="nf.hasTrigger" type="checkbox" />
-                <select
-                  v-model="nf.triggerCondition"
-                  class="adv-input"
-                  :disabled="!nf.hasTrigger"
-                >
-                  <option v-for="tr in triggerOptions" :key="tr.id" :value="tr.id">
-                    {{ tr.label }}
-                  </option>
-                </select>
-              </div>
-              <small v-if="nf.hasTrigger && triggerDescription(nf.triggerCondition)" class="adv-hint">
-                {{ triggerDescription(nf.triggerCondition) }}
-              </small>
-            </label>
-            <div class="adv-field adv-field-end" style="display:flex;gap:6px;flex-direction:row;">
+        <div
+          v-for="(nf, nIdx) in op.features"
+          :key="nf._key"
+          class="adv-editor-nested-feature"
+          :class="{ 'is-collapsed': isNestedCollapsed(nf._key) }"
+        >
+          <div class="adv-editor-subhead">
+            <button
+              type="button"
+              class="adv-editor-collapse-btn"
+              :aria-expanded="!isNestedCollapsed(nf._key)"
+              @click="toggleNestedCollapsed(nf._key)"
+            >
+              <span class="adv-editor-chevron">{{ isNestedCollapsed(nf._key) ? '▸' : '▾' }}</span>
+              <b>内嵌特性 #{{ nIdx + 1 }}：{{ nf.name || nf.id || '未命名特性' }}（{{ (nf.ops || []).length }} 个 Effect）</b>
+            </button>
+            <div class="adv-actions">
               <button type="button" class="adv-btn ghost small" @click="addNestedOp(nf)">+ Effect</button>
               <button type="button" class="adv-btn danger small" @click="removeNestedFeature(nIdx)">删特性</button>
             </div>
           </div>
-          <ResourceOpEditor
-            v-for="(nop, nopIdx) in nf.ops"
-            :key="nop._key"
-            :op="nop"
-            :index="nopIdx"
-            :schema="schema"
-            :has-parent-trigger="nf.hasTrigger"
-            :nested="true"
-            @remove="removeNestedOp(nf, nopIdx)"
-          />
+          <template v-if="!isNestedCollapsed(nf._key)">
+            <div class="adv-form-grid three">
+              <label class="adv-field">
+                <span>特性 id *</span>
+                <input v-model="nf.id" class="adv-input" type="text" />
+              </label>
+              <label class="adv-field">
+                <span>特性名称 *</span>
+                <input v-model="nf.name" class="adv-input" type="text" />
+              </label>
+              <label class="adv-field">
+                <span>触发时机 (triggerList)</span>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <input v-model="nf.hasTrigger" type="checkbox" />
+                  <select
+                    v-model="nf.triggerCondition"
+                    class="adv-input"
+                    :disabled="!nf.hasTrigger"
+                  >
+                    <option v-for="tr in triggerOptions" :key="tr.id" :value="tr.id">
+                      {{ tr.label }}
+                    </option>
+                  </select>
+                </div>
+                <small v-if="nf.hasTrigger && triggerDescription(nf.triggerCondition)" class="adv-hint">
+                  {{ triggerDescription(nf.triggerCondition) }}
+                </small>
+              </label>
+            </div>
+            <ResourceOpEditor
+              v-for="(nop, nopIdx) in nf.ops"
+              :key="nop._key"
+              :op="nop"
+              :index="nopIdx"
+              :schema="schema"
+              :has-parent-trigger="nf.hasTrigger"
+              :nested="true"
+              @remove="removeNestedOp(nf, nopIdx)"
+            />
+          </template>
         </div>
       </div>
     </template>

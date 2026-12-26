@@ -119,6 +119,29 @@ const saveError = ref('');
 const saveNotice = ref('');
 const copiedNotice = ref('');
 
+// 折叠状态（按 level._key / feature._key 存储，true 表示已折叠）
+const collapsedMap = ref({});
+
+function isCollapsed(key) {
+  return Boolean(key && collapsedMap.value[key]);
+}
+
+function toggleCollapsed(key) {
+  if (!key) return;
+  collapsedMap.value = {
+    ...collapsedMap.value,
+    [key]: !collapsedMap.value[key],
+  };
+}
+
+function setCollapsed(key, value) {
+  if (!key) return;
+  collapsedMap.value = {
+    ...collapsedMap.value,
+    [key]: Boolean(value),
+  };
+}
+
 const triggerOptions = computed(() => normalizeTriggerList(schema.value));
 
 function triggerDescription(conditionId) {
@@ -307,6 +330,7 @@ function removeLevel(idx) {
 function addFeatureToLevel(level) {
   const nextIdx = level.features.length + 1;
   level.features.push(createEmptyFeature(nextIdx, `lv${level.level}-feature`));
+  setCollapsed(level._key, false);
 }
 
 function removeFeatureFromLevel(level, idx) {
@@ -315,6 +339,7 @@ function removeFeatureFromLevel(level, idx) {
 
 function addOpToFeature(feature, opName = 'addBonus') {
   feature.ops.push(createEmptyOp(opName));
+  setCollapsed(feature._key, false);
 }
 
 function removeOpFromFeature(feature, idx) {
@@ -660,52 +685,67 @@ onMounted(fetchSchema);
           <strong>暂未配置特性（features: []）</strong>
           <span>可直接保存留空，或点击右上角「+ 添加特性」编写模块化 Effect-op。</span>
         </div>
-        <div v-for="(feat, fIdx) in draft.features" :key="feat._key" class="adv-editor-feature-card">
+        <div
+          v-for="(feat, fIdx) in draft.features"
+          :key="feat._key"
+          class="adv-editor-feature-card"
+          :class="{ 'is-collapsed': isCollapsed(feat._key) }"
+        >
           <div class="adv-editor-subhead">
-            <b>特性 #{{ fIdx + 1 }}：{{ feat.name || feat.id }}</b>
+            <button
+              type="button"
+              class="adv-editor-collapse-btn"
+              :aria-expanded="!isCollapsed(feat._key)"
+              @click="toggleCollapsed(feat._key)"
+            >
+              <span class="adv-editor-chevron">{{ isCollapsed(feat._key) ? '▸' : '▾' }}</span>
+              <b>特性 #{{ fIdx + 1 }}：{{ feat.name || feat.id || '未命名特性' }}（{{ feat.ops.length }} 个 Effect）</b>
+            </button>
             <div class="adv-actions">
               <button type="button" class="adv-btn ghost small" @click="addOpToFeature(feat, 'addBonus')">+ Effect (Op)</button>
               <button type="button" class="adv-btn danger small" @click="removeBuffFeature(fIdx)">删除特性</button>
             </div>
           </div>
-          <div class="adv-form-grid three">
-            <label class="adv-field">
-              <span>特性 id *</span>
-              <input v-model="feat.id" class="adv-input" type="text" />
-            </label>
-            <label class="adv-field">
-              <span>特性名称 name *</span>
-              <input v-model="feat.name" class="adv-input" type="text" />
-            </label>
-            <label class="adv-field">
-              <span>触发条件 trigger（后端 triggerList）</span>
-              <div style="display:flex;gap:6px;align-items:center;">
-                <input v-model="feat.hasTrigger" type="checkbox" />
-                <select
-                  v-model="feat.triggerCondition"
-                  class="adv-input"
-                  :disabled="!feat.hasTrigger"
-                >
-                  <option v-for="tr in triggerOptions" :key="tr.id" :value="tr.id">
-                    {{ tr.label }}
-                  </option>
-                </select>
-              </div>
-              <small v-if="feat.hasTrigger && triggerDescription(feat.triggerCondition)" class="adv-hint">
-                {{ triggerDescription(feat.triggerCondition) }}
-              </small>
-            </label>
-          </div>
-          <ResourceOpEditor
-            v-for="(op, opIdx) in feat.ops"
-            :key="op._key"
-            :op="op"
-            :index="opIdx"
-            :schema="schema"
-            :has-parent-trigger="feat.hasTrigger"
-            :nested="true"
-            @remove="removeOpFromFeature(feat, opIdx)"
-          />
+          <template v-if="!isCollapsed(feat._key)">
+            <div class="adv-form-grid three">
+              <label class="adv-field">
+                <span>特性 id *</span>
+                <input v-model="feat.id" class="adv-input" type="text" />
+              </label>
+              <label class="adv-field">
+                <span>特性名称 name *</span>
+                <input v-model="feat.name" class="adv-input" type="text" />
+              </label>
+              <label class="adv-field">
+                <span>触发条件 trigger（后端 triggerList）</span>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <input v-model="feat.hasTrigger" type="checkbox" />
+                  <select
+                    v-model="feat.triggerCondition"
+                    class="adv-input"
+                    :disabled="!feat.hasTrigger"
+                  >
+                    <option v-for="tr in triggerOptions" :key="tr.id" :value="tr.id">
+                      {{ tr.label }}
+                    </option>
+                  </select>
+                </div>
+                <small v-if="feat.hasTrigger && triggerDescription(feat.triggerCondition)" class="adv-hint">
+                  {{ triggerDescription(feat.triggerCondition) }}
+                </small>
+              </label>
+            </div>
+            <ResourceOpEditor
+              v-for="(op, opIdx) in feat.ops"
+              :key="op._key"
+              :op="op"
+              :index="opIdx"
+              :schema="schema"
+              :has-parent-trigger="feat.hasTrigger"
+              :nested="true"
+              @remove="removeOpFromFeature(feat, opIdx)"
+            />
+          </template>
         </div>
       </template>
 
@@ -716,13 +756,24 @@ onMounted(fetchSchema);
           <span>点击右上角「+ 添加等级」创建 Level 1。</span>
         </div>
 
-        <div v-for="(lvl, lIdx) in draft.levels" :key="lvl._key" class="adv-editor-level-card">
+        <div
+          v-for="(lvl, lIdx) in draft.levels"
+          :key="lvl._key"
+          class="adv-editor-level-card"
+          :class="{ 'is-collapsed': isCollapsed(lvl._key) }"
+        >
           <div class="adv-editor-level-head">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button
+              type="button"
+              class="adv-editor-collapse-btn"
+              :aria-expanded="!isCollapsed(lvl._key)"
+              @click="toggleCollapsed(lvl._key)"
+            >
+              <span class="adv-editor-chevron">{{ isCollapsed(lvl._key) ? '▸' : '▾' }}</span>
               <span class="adv-resource-level-tag">Level {{ lvl.level }}</span>
               <b>{{ lvl.name || `等级 ${lvl.level}` }}</b>
               <span class="adv-hint">共 {{ lvl.features.length }} 个特性</span>
-            </div>
+            </button>
             <div class="adv-actions">
               <button type="button" class="adv-btn primary small" @click="addFeatureToLevel(lvl)">+ 添加特性</button>
               <button type="button" class="adv-btn danger small" :disabled="draft.levels.length <= 1" @click="removeLevel(lIdx)">
@@ -731,89 +782,106 @@ onMounted(fetchSchema);
             </div>
           </div>
 
-          <div class="adv-form-grid five">
-            <label class="adv-field">
-              <span>等级数 level *</span>
-              <input v-model.number="lvl.level" class="adv-input" type="number" min="1" :max="maxLevelCap" step="1" />
-            </label>
-            <label class="adv-field">
-              <span>等级名称 name</span>
-              <input v-model="lvl.name" class="adv-input" type="text" placeholder="如：魔术新手" />
-            </label>
-            <label class="adv-field">
-              <span>该级评级 rank</span>
-              <input v-model="lvl.rank" class="adv-input" type="text" list="editor-ranks" placeholder="D" />
-            </label>
-            <label class="adv-field">
-              <span>该级价格 price</span>
-              <input v-model="lvl.price" class="adv-input" type="text" placeholder="D+1000" />
-            </label>
-            <label class="adv-field">
-              <span>该级前提 prerequisite</span>
-              <input v-model="lvl.prerequisite" class="adv-input" type="text" placeholder="可选" />
-            </label>
-          </div>
-          <label class="adv-field">
-            <span>该级简介 summary（可选）</span>
-            <input v-model="lvl.summary" class="adv-input" type="text" placeholder="该等级核心内容简述" />
-          </label>
-
-          <!-- Features inside Level -->
-          <div class="adv-editor-feature-list">
-            <div v-if="!lvl.features.length" class="adv-hint">该等级暂无特性，点击「+ 添加特性」创建。</div>
-            <div v-for="(feat, fIdx) in lvl.features" :key="feat._key" class="adv-editor-feature-card">
-              <div class="adv-editor-subhead">
-                <b>特性 #{{ fIdx + 1 }}：{{ feat.name || feat.id || '未命名特性' }}（{{ feat.ops.length }} 个 Effect）</b>
-                <div class="adv-actions">
-                  <button type="button" class="adv-btn ghost small" @click="addOpToFeature(feat, 'addBonus')">+ 添加 Effect (Op)</button>
-                  <button type="button" class="adv-btn danger small" @click="removeFeatureFromLevel(lvl, fIdx)">删除特性</button>
-                </div>
-              </div>
-
-              <div class="adv-form-grid three">
-                <label class="adv-field">
-                  <span>特性唯一 id *</span>
-                  <input v-model="feat.id" class="adv-input" type="text" placeholder="feature-id" />
-                </label>
-                <label class="adv-field">
-                  <span>特性名称 name *</span>
-                  <input v-model="feat.name" class="adv-input" type="text" placeholder="特性名" />
-                </label>
-                <label class="adv-field">
-                  <span>触发条件 trigger（后端 triggerList）</span>
-                  <div style="display:flex;gap:6px;align-items:center;">
-                    <input v-model="feat.hasTrigger" type="checkbox" />
-                    <select
-                      v-model="feat.triggerCondition"
-                      class="adv-input"
-                      :disabled="!feat.hasTrigger"
-                    >
-                      <option v-for="tr in triggerOptions" :key="tr.id" :value="tr.id">
-                        {{ tr.label }}
-                      </option>
-                    </select>
-                  </div>
-                  <small v-if="feat.hasTrigger && triggerDescription(feat.triggerCondition)" class="adv-hint">
-                    {{ triggerDescription(feat.triggerCondition) }}
-                  </small>
-                </label>
-              </div>
-
-              <div v-if="!feat.ops.length" class="adv-hint">
-                暂未添加 Effect（ops: []，保存为纯描述性特性）；点击上方「+ 添加 Effect (Op)」可挂载效果。
-              </div>
-              <ResourceOpEditor
-                v-for="(op, opIdx) in feat.ops"
-                :key="op._key"
-                :op="op"
-                :index="opIdx"
-                :schema="schema"
-                :has-parent-trigger="feat.hasTrigger"
-                :nested="false"
-                @remove="removeOpFromFeature(feat, opIdx)"
-              />
+          <template v-if="!isCollapsed(lvl._key)">
+            <div class="adv-form-grid five">
+              <label class="adv-field">
+                <span>等级数 level *</span>
+                <input v-model.number="lvl.level" class="adv-input" type="number" min="1" :max="maxLevelCap" step="1" />
+              </label>
+              <label class="adv-field">
+                <span>等级名称 name</span>
+                <input v-model="lvl.name" class="adv-input" type="text" placeholder="如：魔术新手" />
+              </label>
+              <label class="adv-field">
+                <span>该级评级 rank</span>
+                <input v-model="lvl.rank" class="adv-input" type="text" list="editor-ranks" placeholder="D" />
+              </label>
+              <label class="adv-field">
+                <span>该级价格 price</span>
+                <input v-model="lvl.price" class="adv-input" type="text" placeholder="D+1000" />
+              </label>
+              <label class="adv-field">
+                <span>该级前提 prerequisite</span>
+                <input v-model="lvl.prerequisite" class="adv-input" type="text" placeholder="可选" />
+              </label>
             </div>
-          </div>
+            <label class="adv-field">
+              <span>该级简介 summary（可选）</span>
+              <input v-model="lvl.summary" class="adv-input" type="text" placeholder="该等级核心内容简述" />
+            </label>
+
+            <!-- Features inside Level -->
+            <div class="adv-editor-feature-list">
+              <div v-if="!lvl.features.length" class="adv-hint">该等级暂无特性，点击「+ 添加特性」创建。</div>
+              <div
+                v-for="(feat, fIdx) in lvl.features"
+                :key="feat._key"
+                class="adv-editor-feature-card"
+                :class="{ 'is-collapsed': isCollapsed(feat._key) }"
+              >
+                <div class="adv-editor-subhead">
+                  <button
+                    type="button"
+                    class="adv-editor-collapse-btn"
+                    :aria-expanded="!isCollapsed(feat._key)"
+                    @click="toggleCollapsed(feat._key)"
+                  >
+                    <span class="adv-editor-chevron">{{ isCollapsed(feat._key) ? '▸' : '▾' }}</span>
+                    <b>特性 #{{ fIdx + 1 }}：{{ feat.name || feat.id || '未命名特性' }}（{{ feat.ops.length }} 个 Effect）</b>
+                  </button>
+                  <div class="adv-actions">
+                    <button type="button" class="adv-btn ghost small" @click="addOpToFeature(feat, 'addBonus')">+ 添加 Effect (Op)</button>
+                    <button type="button" class="adv-btn danger small" @click="removeFeatureFromLevel(lvl, fIdx)">删除特性</button>
+                  </div>
+                </div>
+
+                <template v-if="!isCollapsed(feat._key)">
+                  <div class="adv-form-grid three">
+                    <label class="adv-field">
+                      <span>特性唯一 id *</span>
+                      <input v-model="feat.id" class="adv-input" type="text" placeholder="feature-id" />
+                    </label>
+                    <label class="adv-field">
+                      <span>特性名称 name *</span>
+                      <input v-model="feat.name" class="adv-input" type="text" placeholder="特性名" />
+                    </label>
+                    <label class="adv-field">
+                      <span>触发条件 trigger（后端 triggerList）</span>
+                      <div style="display:flex;gap:6px;align-items:center;">
+                        <input v-model="feat.hasTrigger" type="checkbox" />
+                        <select
+                          v-model="feat.triggerCondition"
+                          class="adv-input"
+                          :disabled="!feat.hasTrigger"
+                        >
+                          <option v-for="tr in triggerOptions" :key="tr.id" :value="tr.id">
+                            {{ tr.label }}
+                          </option>
+                        </select>
+                      </div>
+                      <small v-if="feat.hasTrigger && triggerDescription(feat.triggerCondition)" class="adv-hint">
+                        {{ triggerDescription(feat.triggerCondition) }}
+                      </small>
+                    </label>
+                  </div>
+
+                  <div v-if="!feat.ops.length" class="adv-hint">
+                    暂未添加 Effect（ops: []，保存为纯描述性特性）；点击上方「+ 添加 Effect (Op)」可挂载效果。
+                  </div>
+                  <ResourceOpEditor
+                    v-for="(op, opIdx) in feat.ops"
+                    :key="op._key"
+                    :op="op"
+                    :index="opIdx"
+                    :schema="schema"
+                    :has-parent-trigger="feat.hasTrigger"
+                    :nested="false"
+                    @remove="removeOpFromFeature(feat, opIdx)"
+                  />
+                </template>
+              </div>
+            </div>
+          </template>
         </div>
       </template>
     </section>
