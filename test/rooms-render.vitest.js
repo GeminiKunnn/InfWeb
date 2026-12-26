@@ -419,9 +419,12 @@ describe('战斗初始化 / 动作栏 / 行动次序渲染', () => {
     expect(html).toContain('白刃格挡（技能 4）');
     expect(html).toContain('格挡 2');
     expect(html).toContain('通用攻击选项');
+    expect(html).toContain('adv-attack-card');
+    expect(html).toContain('已选目标');
     expect(html).toContain('规则书其他战斗动作');
     expect(html).toContain('全力格挡');
     expect(html).toContain('专注移动');
+    expect(html).not.toContain('留手（待接入）');
     expect(html).toContain('点击选为攻击目标');
     expect(html).not.toContain('坐标放置 / 移动');
     expect(html).not.toContain('投先攻');

@@ -155,13 +155,6 @@ export const RULEBOOK_COMBAT_ACTIONS = [
     summary: '对触及范围内昏厥队友进行医学检定，成功后 1A 转完好并解除昏厥。',
   },
   {
-    id: 'pull-punch',
-    name: '留手',
-    cost: 'free',
-    costLabel: '自由动作',
-    summary: '宣言下一次攻击伤害降一级（原本为 B 伤害则伤害减半）。',
-  },
-  {
     id: 'opportunity-attack',
     name: '借机攻击',
     cost: 'reaction',

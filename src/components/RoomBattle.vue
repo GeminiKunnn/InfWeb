@@ -80,11 +80,25 @@ const selectedAttack = computed(() => (
 ));
 const selectedAttackCost = computed(() => selectedAttack.value?.actionCost || 'standard');
 const selectedAttackScope = computed(() => selectedAttack.value?.targetScope || 'any');
+const selectedAttackTargetMode = computed(() => (
+  selectedAttack.value?.targetMode === 'cell' ? 'cell' : 'unit'
+));
 const canUseSelectedAttack = computed(() => isActionCostAvailable(available.value, selectedAttackCost.value));
 const attackConversionHint = computed(() => actionConversionHint(actions.value, selectedAttackCost.value));
 const attackTargets = computed(() => activeCombatants.value.filter((c) => (
   !c.dead && isAttackTargetAllowed(currentCombatant.value, c, selectedAttackScope.value)
 )));
+const selectedTargetCombatant = computed(() => (
+  attackTargets.value.find((c) => c.actorId === attackForm.targetActorId) || null
+));
+const selectedTargetDistance = computed(() => {
+  if (!currentCombatant.value || !isCombatantPlaced(currentCombatant.value)) return null;
+  if (selectedAttackTargetMode.value === 'cell') {
+    return attackForm.targetCell ? chebyshevDistance(currentCombatant.value, attackForm.targetCell) : null;
+  }
+  if (!selectedTargetCombatant.value || !isCombatantPlaced(selectedTargetCombatant.value)) return null;
+  return chebyshevDistance(currentCombatant.value, selectedTargetCombatant.value);
+});
 const currentActorPools = computed(() => (
   Array.isArray(currentActor.value?.state?.energyPools) ? currentActor.value.state.energyPools : []
 ));
@@ -102,7 +116,7 @@ const startForm = reactive({ name: '', mapId: '', reward: emptyReward() });
 const setupCharTeam = ref('party');
 const monsterAdd = reactive({ templateId: '', team: 'enemy', name: '' });
 const endOutcome = ref('victory');
-const attackForm = reactive({ targetActorId: '', attackKey: '' });
+const attackForm = reactive({ targetActorId: '', attackKey: '', targetCell: null });
 // 通用攻击选项扩展预留态（意志力、额外能量池、留手等后续接入后端时直接复用）
 const attackOptions = reactive({
   useWillpower: false,
@@ -250,6 +264,21 @@ function resetAttackSelection() {
   if (!attackTargets.value.some((c) => c.actorId === attackForm.targetActorId)) {
     attackForm.targetActorId = attackTargets.value.length ? attackTargets.value[0].actorId : '';
   }
+  if (selectedAttackTargetMode.value !== 'cell') {
+    attackForm.targetCell = null;
+  }
+}
+
+function selectAttackCard(attack) {
+  if (!canAct.value || !attack) return;
+  localError.value = '';
+  attackForm.attackKey = attackKey(attack);
+}
+
+function attackTargetModeLabel(attack) {
+  if (attack && attack.targetMode === 'cell') return '地图地点 / 范围';
+  const scope = (attack && attack.targetScope) || 'any';
+  return TARGET_SCOPE_LABELS[scope] || scope;
 }
 
 function resetMeasure() {
@@ -384,6 +413,13 @@ function selectAttackTargetOnMap(token) {
   if (!active.value || !token) return;
   if (activeTool.value === 'measure' || activeTool.value === 'marker') return;
   if (!currentCombatant.value) return;
+  if (selectedAttackTargetMode.value === 'cell') {
+    if (isCombatantPlaced(token)) {
+      attackForm.targetCell = { x: token.x, y: token.y };
+      localError.value = '';
+    }
+    return;
+  }
   localError.value = '';
   if (token.dead) {
     localError.value = `${token.name} 已经死亡，无法选为攻击目标。`;
@@ -405,6 +441,9 @@ function onActiveMapClick(event) {
     handleMeasureClick(cell);
   } else if (activeTool.value === 'marker') {
     addMarkerAt(cell);
+  } else if (canAct.value && selectedAttackTargetMode.value === 'cell') {
+    localError.value = '';
+    attackForm.targetCell = cell;
   }
 }
 
@@ -1157,6 +1196,12 @@ async function saveEncounterEdit() {
                     </div>
                   </template>
 
+                  <div
+                    v-if="attackForm.targetCell"
+                    class="adv-target-cell"
+                    :style="cellBoxStyle(activeMap, attackForm.targetCell)"
+                  ><span>目标</span></div>
+
                   <button
                     v-for="marker in markers"
                     :key="marker.id"
@@ -1386,83 +1431,120 @@ async function saveEncounterEdit() {
           <div class="adv-action-block">
             <h3>
               攻击
-              <small>
-                消耗 {{ ACTION_COST_LABELS[selectedAttackCost] || selectedAttackCost }}
-                · 目标：{{ TARGET_SCOPE_LABELS[selectedAttackScope] || selectedAttackScope }}
-              </small>
+              <small>先选攻击方式，再在地图上点击单位（或未来的范围地点）选中目标</small>
             </h3>
             <form class="adv-form" @submit.prevent="submitAttack">
-              <div class="adv-form-grid two">
-                <label class="adv-field">
-                  <span>攻击方式</span>
-                  <select v-model="attackForm.attackKey" class="adv-input" :disabled="!canAct">
-                    <option v-if="!currentAttacks.length" value="">该单位没有攻击配置</option>
-                    <option v-for="attack in currentAttacks" :key="attackKey(attack)" :value="attackKey(attack)">
-                      {{ attack.name || attack.id }} · {{ ACTION_COST_LABELS[attack.actionCost || 'standard'] || attack.actionCost }} · dp {{ attack.dp }} · 射程 {{ attack.rangeCells }} 格 · {{ attack.damageType || 'physical' }}/{{ attack.severity }} · 上限 {{ attack.damageCap ?? '不截断' }}
-                    </option>
-                  </select>
-                </label>
-                <label class="adv-field">
-                  <span>目标（可点击地图上的单位选中）</span>
-                  <select v-model="attackForm.targetActorId" class="adv-input" :disabled="!canAct">
-                    <option v-if="!attackTargets.length" value="">没有符合目标限制的可选单位</option>
-                    <option v-for="target in attackTargets" :key="target.actorId" :value="target.actorId">
-                      {{ target.name }} · {{ TEAM_LABELS[target.team] || target.team }}
-                    </option>
-                  </select>
-                </label>
+              <div v-if="!currentAttacks.length" class="adv-state-box adv-empty">
+                该单位没有可用的攻击配置。
+              </div>
+              <div v-else class="adv-attack-cards-grid" role="radiogroup" aria-label="选择攻击方式">
+                <button
+                  v-for="attack in currentAttacks"
+                  :key="attackKey(attack)"
+                  type="button"
+                  class="adv-attack-card"
+                  :class="{
+                    selected: attackKey(attack) === attackForm.attackKey,
+                    unavailable: !isActionCostAvailable(available, attack.actionCost || 'standard'),
+                  }"
+                  :aria-pressed="attackKey(attack) === attackForm.attackKey"
+                  :disabled="!canAct"
+                  @click="selectAttackCard(attack)"
+                >
+                  <div class="adv-attack-card-head">
+                    <b>{{ attack.name || attack.id }}</b>
+                    <span class="adv-badge">{{ ACTION_COST_LABELS[attack.actionCost || 'standard'] || attack.actionCost }}</span>
+                  </div>
+                  <div class="adv-attack-card-stats">
+                    <span>DP <b>{{ attack.dp }}</b></span>
+                    <span>附加 <b>+{{ attack.extraSuccess }}</b></span>
+                    <span>上限 <b>{{ attack.damageCap ?? '不截断' }}</b></span>
+                  </div>
+                  <div class="adv-attack-card-tags">
+                    <span class="adv-hint">射程 {{ attack.rangeCells }} 格 · {{ attack.damageType || 'physical' }}/{{ attack.severity }}</span>
+                    <span class="adv-badge">{{ attackTargetModeLabel(attack) }}</span>
+                  </div>
+                  <p v-if="attack.note" class="adv-hint adv-attack-card-note">{{ attack.note }}</p>
+                  <div v-if="attack.features && attack.features.length" class="adv-attack-card-features">
+                    <span
+                      v-for="feature in attack.features"
+                      :key="feature.id || feature.name"
+                      class="adv-badge adv-badge-warn"
+                    >特性：{{ feature.name || feature.id }}</span>
+                  </div>
+                </button>
               </div>
 
-              <div v-if="selectedAttack" class="adv-attack-meta">
-                <span class="adv-badge">{{ ACTION_COST_LABELS[selectedAttackCost] || selectedAttackCost }}</span>
-                <span class="adv-badge">{{ TARGET_SCOPE_LABELS[selectedAttackScope] || selectedAttackScope }}</span>
-                <span class="adv-hint">
-                  DP {{ selectedAttack.dp }} · 附加成功 {{ selectedAttack.extraSuccess }} ·
-                  射程 {{ selectedAttack.rangeCells }} 格 ·
-                  伤害 {{ selectedAttack.damageType || 'physical' }} / {{ selectedAttack.severity }} ·
-                  上限 {{ selectedAttack.damageCap ?? '不截断' }}
-                </span>
-                <span v-if="selectedAttack.note" class="adv-hint">说明：{{ selectedAttack.note }}</span>
-                <span
-                  v-for="feature in (selectedAttack.features || [])"
-                  :key="feature.id || feature.name"
-                  class="adv-badge adv-badge-warn"
-                >特性：{{ feature.name || feature.id }}</span>
-              </div>
-
-              <div class="adv-attack-options">
-                <div class="adv-attack-options-head">
-                  <span class="adv-eyebrow">通用攻击选项</span>
-                  <span class="adv-badge">扩展预留</span>
-                  <span class="adv-hint">适用于全部攻击方式：意志力、额外能量池与通用战斗修正（后端接入后启用）</span>
+              <div class="adv-attack-selection-panel">
+                <div class="adv-attack-target-bar">
+                  <div class="adv-attack-target-info">
+                    <span class="adv-eyebrow">已选目标</span>
+                    <template v-if="selectedAttackTargetMode === 'cell'">
+                      <b v-if="attackForm.targetCell">
+                        地图地点（{{ attackForm.targetCell.x }}, {{ attackForm.targetCell.y }}）
+                      </b>
+                      <span v-else class="adv-hint">请在战斗地图上点击目标格子（范围攻击落点）</span>
+                    </template>
+                    <template v-else>
+                      <template v-if="selectedTargetCombatant">
+                        <b>{{ selectedTargetCombatant.icon || '●' }} {{ selectedTargetCombatant.name }}</b>
+                        <span class="adv-badge">{{ TEAM_LABELS[selectedTargetCombatant.team] || selectedTargetCombatant.team }}</span>
+                      </template>
+                      <span v-else class="adv-hint">尚未选中目标：请点击地图上的单位</span>
+                    </template>
+                    <span v-if="selectedTargetDistance !== null && selectedAttack" class="adv-badge" :class="selectedTargetDistance <= selectedAttack.rangeCells ? 'adv-badge-ok' : 'adv-badge-danger'">
+                      距离 {{ selectedTargetDistance }} / 射程 {{ selectedAttack.rangeCells }} 格
+                    </span>
+                  </div>
+                  <div v-if="selectedAttackTargetMode === 'unit'" class="adv-attack-target-fallback">
+                    <select
+                      v-model="attackForm.targetActorId"
+                      class="adv-input small-input"
+                      aria-label="切换攻击目标"
+                      :disabled="!canAct"
+                    >
+                      <option v-if="!attackTargets.length" value="">无可选目标</option>
+                      <option v-for="target in attackTargets" :key="target.actorId" :value="target.actorId">
+                        {{ target.name }} · {{ TEAM_LABELS[target.team] || target.team }}
+                      </option>
+                    </select>
+                  </div>
                 </div>
-                <div class="adv-attack-options-grid">
-                  <label class="adv-option-slot">
-                    <input v-model="attackOptions.useWillpower" type="checkbox" disabled />
-                    <span>
-                      <b>消耗意志力</b>
-                      <small>
-                        1 点换 +3DP 完美加值
-                        <template v-if="currentActorWillpower">（当前 {{ currentActorWillpower.current }}/{{ currentActorWillpower.max }}）</template>
-                      </small>
-                    </span>
-                  </label>
-                  <label class="adv-option-slot">
-                    <span>
-                      <b>额外消耗能量池</b>
-                      <small v-if="currentActorPools.length">
-                        可用池：{{ currentActorPools.map((p) => `${p.name} ${p.current}/${p.max}`).join('、') }}
-                      </small>
-                      <small v-else>当前角色暂无能量池 · 预留扩展位</small>
-                    </span>
-                  </label>
-                  <label class="adv-option-slot">
-                    <input v-model="attackOptions.pullPunch" type="checkbox" disabled />
-                    <span>
-                      <b>留手 / 通用修正</b>
-                      <small>伤害降一级或附加其他通用选项 · 预留扩展位</small>
-                    </span>
-                  </label>
+
+                <div class="adv-attack-options">
+                  <div class="adv-attack-options-head">
+                    <span class="adv-eyebrow">通用攻击选项</span>
+                    <span class="adv-badge">扩展预留</span>
+                    <span class="adv-hint">适用于全部攻击方式：意志力、额外能量池与留手等修正（后端接入后启用）</span>
+                  </div>
+                  <div class="adv-attack-options-grid">
+                    <label class="adv-option-slot">
+                      <input v-model="attackOptions.useWillpower" type="checkbox" disabled />
+                      <span>
+                        <b>消耗意志力</b>
+                        <small>
+                          1 点换 +3DP 完美加值
+                          <template v-if="currentActorWillpower">（当前 {{ currentActorWillpower.current }}/{{ currentActorWillpower.max }}）</template>
+                        </small>
+                      </span>
+                    </label>
+                    <label class="adv-option-slot">
+                      <span>
+                        <b>额外消耗能量池</b>
+                        <small v-if="currentActorPools.length">
+                          可用池：{{ currentActorPools.map((p) => `${p.name} ${p.current}/${p.max}`).join('、') }}
+                        </small>
+                        <small v-else>当前角色暂无能量池 · 预留扩展位</small>
+                      </span>
+                    </label>
+                    <label class="adv-option-slot">
+                      <input v-model="attackOptions.pullPunch" type="checkbox" disabled />
+                      <span>
+                        <b>留手 / 通用修正</b>
+                        <small>宣言本次攻击伤害降一级或附加其他通用修正 · 预留扩展位</small>
+                      </span>
+                    </label>
+                  </div>
                 </div>
               </div>
 
@@ -1470,8 +1552,10 @@ async function saveEncounterEdit() {
                 <button
                   type="submit"
                   class="adv-btn primary small"
-                  :disabled="roomState.busy || !canAct || !canUseSelectedAttack || !attackForm.targetActorId || !attackForm.attackKey"
-                >{{ roomState.busy ? '结算中…' : `发起攻击（${ACTION_COST_LABELS[selectedAttackCost] || selectedAttackCost}）` }}</button>
+                  :disabled="roomState.busy || !canAct || !canUseSelectedAttack || !attackForm.attackKey || (selectedAttackTargetMode === 'unit' ? !attackForm.targetActorId : !attackForm.targetCell)"
+                >
+                  {{ roomState.busy ? '结算中…' : `发起攻击${selectedAttack ? ` · ${selectedAttack.name || selectedAttack.id}` : ''}（${ACTION_COST_LABELS[selectedAttackCost] || selectedAttackCost}）` }}
+                </button>
                 <span v-if="attackConversionHint" class="adv-hint">{{ attackConversionHint }}</span>
                 <span v-if="currentCombatant && !canUseSelectedAttack" class="adv-hint">
                   本回合已没有可用的{{ ACTION_COST_LABELS[selectedAttackCost] || selectedAttackCost }}。
