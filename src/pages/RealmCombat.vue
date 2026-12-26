@@ -26,9 +26,53 @@ import { resolveRoomTab, roomClockLabel, visibleRoomTabs } from '../js/room-util
 const { go } = useApp();
 
 const POLL_INTERVAL_MS = 5000;
+const SESSION_TAB_KEY = 'infweb.realm.tab';
+const VALID_ROOM_TABS = new Set([
+  'overview', 'battle', 'maps', 'monsters', 'actors', 'rest', 'rewards', 'ops', 'settings',
+]);
 let pollTimer = null;
 
-const activeTab = ref('overview');
+function readSavedTab(roomId) {
+  if (!roomId) return 'overview';
+  try {
+    if (typeof sessionStorage === 'undefined') return 'overview';
+    const raw = sessionStorage.getItem(SESSION_TAB_KEY);
+    if (!raw) return 'overview';
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.roomId === roomId && VALID_ROOM_TABS.has(parsed.tab)) {
+      return parsed.tab;
+    }
+  } catch (e) {
+    /* 忽略（隐私模式或损坏数据） */
+  }
+  return 'overview';
+}
+
+function saveRoomTab(roomId, tab) {
+  if (!roomId || !VALID_ROOM_TABS.has(tab)) return;
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(SESSION_TAB_KEY, JSON.stringify({ roomId, tab }));
+    }
+  } catch (e) {
+    /* 忽略 */
+  }
+}
+
+function clearSavedTab() {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(SESSION_TAB_KEY);
+    }
+  } catch (e) {
+    /* 忽略 */
+  }
+}
+
+const initialRoomId = (roomState.current && roomState.current.room && roomState.current.room.id)
+  || roomState.selectedId
+  || '';
+const activeTab = ref(readSavedTab(initialRoomId));
 const current = computed(() => roomState.current);
 const room = computed(() => current.value && current.value.room);
 const isOwner = computed(() => !!(
@@ -38,8 +82,11 @@ const isOwner = computed(() => !!(
 const tabs = computed(() => visibleRoomTabs(current.value, isOwner.value));
 const visibleActiveTab = computed(() => resolveRoomTab(activeTab.value, isOwner.value));
 
-watch(visibleActiveTab, (tab) => {
+watch([room, visibleActiveTab], ([loadedRoom, tab]) => {
+  // 房间快照尚未加载完成时 isOwner 暂为 false，此时不要提前覆盖房主专属页签。
+  if (!loadedRoom) return;
   if (activeTab.value !== tab) activeTab.value = tab;
+  saveRoomTab(loadedRoom.id, activeTab.value);
 });
 
 async function pollRoom() {
@@ -65,12 +112,14 @@ onBeforeUnmount(() => {
 });
 
 function backToRooms() {
+  clearSavedTab();
   go('realm');
 }
 
 function setTab(id) {
   if (resolveRoomTab(id, isOwner.value) !== id) return;
   activeTab.value = id;
+  saveRoomTab((room.value && room.value.id) || roomState.selectedId, id);
 }
 
 function manualRefresh() {
@@ -79,6 +128,7 @@ function manualRefresh() {
 }
 
 function onRoomLeft() {
+  clearSavedTab();
   activeTab.value = 'overview';
   go('realm');
 }

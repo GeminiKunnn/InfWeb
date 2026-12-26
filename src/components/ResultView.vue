@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { healthSummary } from '../js/room-utils.js';
+import { ACTION_COST_LABELS, healthSummary, TURN_ACTION_LABELS } from '../js/room-utils.js';
 
 const props = defineProps({
   result: { type: [Object, Array, String, Number, Boolean], default: null },
@@ -12,6 +12,33 @@ const hasResult = computed(() => props.result !== null && props.result !== undef
 const isAttack = computed(() => !!(
   props.result && typeof props.result === 'object' && Array.isArray(props.result.dice) && props.result.attack
 ));
+const triggeredEffects = computed(() => (
+  isAttack.value && Array.isArray(props.result.triggeredEffects) ? props.result.triggeredEffects : []
+));
+
+function describeTriggeredEffect(item) {
+  if (!item || typeof item !== 'object') return '';
+  if (item.skipped) return `未生效（${item.reason || '跳过'}）`;
+  if (item.op === 'addBuff' && item.effect) {
+    return `附加状态「${item.effect.name || item.effect.buffId}」至 ${item.effect.stacks} 层`;
+  }
+  if (item.op === 'removeBuff') {
+    return item.removed ? '移除状态' : `减少状态至 ${item.effect?.stacks ?? 0} 层`;
+  }
+  if (item.op === 'restoreHealth' && item.restored) {
+    const parts = ['b', 'l', 'a']
+      .filter((k) => item.restored[k] > 0)
+      .map((k) => `${k.toUpperCase()} 恢复 ${item.restored[k]}`);
+    return parts.length ? parts.join('、') : '无可恢复损伤';
+  }
+  if (item.op === 'grantTempHealth') {
+    return `临时生命 ${item.before ?? 0} → ${item.after ?? 0}`;
+  }
+  if (item.op === 'dealDamage') {
+    return `固定伤害 ${item.amount ?? 0}${item.severity || 'L'}`;
+  }
+  return item.op || '';
+}
 const pretty = computed(() => {
   try {
     return JSON.stringify(props.result, null, 2);
@@ -62,6 +89,13 @@ function healthParts(health) {
         <div><span>溢出伤害单位</span><b>{{ result.overflowUnits }}</b></div>
         <div><span>距离 / 射程</span><b>{{ result.distanceCells }} / {{ result.rangeCells }} 格</b></div>
         <div><span>伤害类型 / 等级</span><b>{{ result.attack.damageType }} / {{ result.attack.severity }}</b></div>
+        <div v-if="result.actionCost">
+          <span>动作消耗</span>
+          <b>
+            {{ ACTION_COST_LABELS[result.actionCost] || result.actionCost }}
+            <template v-if="result.convertedFrom">（由{{ TURN_ACTION_LABELS[result.convertedFrom] || result.convertedFrom }}转化）</template>
+          </b>
+        </div>
       </div>
 
       <div class="adv-dice-block">
@@ -100,6 +134,21 @@ function healthParts(health) {
             </span>
           </div>
         </div>
+      </div>
+
+      <div v-if="triggeredEffects.length" class="adv-triggered-effects">
+        <span class="adv-eyebrow">攻击触发特性效果（{{ triggeredEffects.length }} 条）</span>
+        <div v-for="(effect, index) in triggeredEffects" :key="index" class="adv-triggered-row">
+          <b>{{ effect.featureName || effect.featureId || effect.op }}</b>
+          <code>{{ effect.op }}</code>
+          <span class="adv-badge">{{ effect.target === 'entity.self' ? '自身' : '目标' }}</span>
+          <span>{{ describeTriggeredEffect(effect) }}</span>
+        </div>
+      </div>
+
+      <div v-if="result.attackerAfter" class="adv-health-line">
+        <span class="adv-eyebrow">攻击者结算后 attackerAfter：</span>
+        {{ healthSummary(result.attackerAfter) }}
       </div>
 
       <div class="adv-result-flags">

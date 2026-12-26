@@ -15,6 +15,8 @@ import {
   findControlledPlayerActor,
   friendlyError,
   healthSummary,
+  isActionCostAvailable,
+  isAttackTargetAllowed,
   isCombatantPlaced,
   isPlayerCharacterActor,
   isRevisionConflict,
@@ -52,12 +54,32 @@ describe('冒险房间纯逻辑', () => {
     expect(canActAsCurrent(null, 2, true)).toBe(false);
   });
 
-  it('动作转化提示：移动 0 但标准仍有剩余时可用', () => {
+  it('动作转化提示：移动 0 但标准仍有剩余时可用；迅捷优先转化移动再转化标准', () => {
     expect(actionConversionHint({ standard: 1, move: 0 }, 'move')).toBe('将转化标准动作');
     expect(actionConversionHint({ standard: 0, move: 1 }, 'move')).toBe('');
     expect(actionConversionHint({ standard: 0, move: 0 }, 'move')).toBe('');
-    expect(actionConversionHint({ standard: 1, move: 0 }, 'swift')).toBe('将转化标准动作');
+    expect(actionConversionHint({ standard: 1, move: 1, swift: 0 }, 'swift')).toBe('将转化移动动作');
+    expect(actionConversionHint({ standard: 1, move: 0, swift: 0 }, 'swift')).toBe('将转化标准动作');
     expect(actionConversionHint({ standard: 1, move: 0 }, 'reaction')).toBe('');
+    expect(actionConversionHint({ standard: 0, move: 0 }, 'free')).toBe('');
+    expect(isActionCostAvailable({ standard: false, move: false }, 'free')).toBe(true);
+    expect(isActionCostAvailable({ standard: true, move: true, swift: false }, 'fullRound')).toBe(false);
+    expect(isActionCostAvailable({ standard: true, move: true, swift: true }, 'fullRound')).toBe(true);
+  });
+
+  it('攻击目标阵营限制 targetScope 支持 any / enemy / ally / self', () => {
+    const hero = { actorId: 'a1', team: 'party' };
+    const ally = { actorId: 'a2', team: 'party' };
+    const enemy = { actorId: 'e1', team: 'enemy' };
+    expect(isAttackTargetAllowed(hero, enemy, 'any')).toBe(true);
+    expect(isAttackTargetAllowed(hero, ally, 'any')).toBe(true);
+    expect(isAttackTargetAllowed(hero, hero, 'any')).toBe(false);
+    expect(isAttackTargetAllowed(hero, enemy, 'enemy')).toBe(true);
+    expect(isAttackTargetAllowed(hero, ally, 'enemy')).toBe(false);
+    expect(isAttackTargetAllowed(hero, ally, 'ally')).toBe(true);
+    expect(isAttackTargetAllowed(hero, enemy, 'ally')).toBe(false);
+    expect(isAttackTargetAllowed(hero, hero, 'self')).toBe(true);
+    expect(isAttackTargetAllowed(hero, enemy, 'self')).toBe(false);
   });
 
   it('共享掷骰统一 { id, result }：摘要区分 ww 与 sum 并只读 result 字段', () => {
@@ -71,13 +93,17 @@ describe('冒险房间纯逻辑', () => {
     expect(diceRollInputSummary({ mode: 'ww', count: 10, explodeOn: 10 })).toContain('加骰阈值 ≥ 10');
   });
 
-  it('攻击 key 支持 monster / base / specialAttack / spell 的 kind + id', () => {
-    for (const kind of ['monster', 'base', 'specialAttack', 'spell']) {
+  it('攻击 key 支持 monster / attack / spell 的 kind + id', () => {
+    for (const kind of ['monster', 'attack', 'spell']) {
       const attack = { kind, id: `${kind}-id` };
       const key = attackKey(attack);
       expect(key).toBe(`${kind}|${kind}-id`);
       expect(parseAttackKey(key)).toEqual({ attackKind: kind, attackId: `${kind}-id` });
     }
+    expect(describeOp({
+      op: 'grantAttack', attackId: 'fireSlash', name: '火焰斩', actionCost: 'swift',
+      rangeCells: 2, damageType: 'fire', severity: 'L', targetScope: 'enemy', features: [{ id: 'f1' }],
+    })).toContain('迅捷动作');
   });
 
   it('奖励规范化合并重复 itemId 并按 itemId 排序', () => {
@@ -143,6 +169,8 @@ describe('冒险房间纯逻辑', () => {
       rangeCells: 1,
       damageType: 'physical',
       severity: 'L',
+      actionCost: 'standard',
+      targetScope: 'any',
     });
     expect(payload.attacks[1]).toMatchObject({
       id: 'claw', name: '爪击', damageCap: 4, rangeCells: 2, damageType: 'energy', severity: 'A',

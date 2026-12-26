@@ -73,6 +73,103 @@ export const TURN_ACTION_LABELS = {
   reaction: '反应',
 };
 
+export const ACTION_COST_LABELS = {
+  standard: '标准动作',
+  move: '移动动作',
+  swift: '迅捷动作',
+  reaction: '反应动作',
+  free: '自由动作',
+  fullRound: '整轮动作',
+};
+
+export const TARGET_SCOPE_LABELS = {
+  any: '任意他者',
+  enemy: '仅敌方',
+  ally: '仅友方',
+  self: '仅自身',
+};
+
+/** 规则书（进阶战斗规则）动作清单：用于战斗动作栏分组展示与后续后端接入扩展。 */
+export const RULEBOOK_COMBAT_ACTIONS = [
+  {
+    id: 'full-block',
+    name: '全力格挡',
+    cost: 'standard',
+    costLabel: '标准动作',
+    summary: '直到下次使用标准或移动动作前，基础防御变为两倍。',
+  },
+  {
+    id: 'reload',
+    name: '更换弹匣',
+    cost: 'move',
+    costLabel: '移动动作',
+    summary: '拆卸旧弹匣并装填触手可及的弹药，填满枪械弹仓。',
+  },
+  {
+    id: 'stand-up',
+    name: '起身',
+    cost: 'move',
+    costLabel: '移动动作',
+    summary: '从倒地 / 卧倒状态站起，解除倒地带来的防御与移动影响。',
+  },
+  {
+    id: 'focused-move',
+    name: '专注移动',
+    cost: 'swift',
+    costLabel: '迅捷动作',
+    summary: '进行敏捷 + 运动检定，本回合移动力增加等同于检定成功数。',
+  },
+  {
+    id: 'aim',
+    name: '瞄准',
+    cost: 'fullRound',
+    costLabel: '整轮动作',
+    summary: '远程武器瞄准检定，下一次攻击获得等同成功数的额外伤害（计入上限）。',
+  },
+  {
+    id: 'charge',
+    name: '冲锋',
+    cost: 'fullRound',
+    costLabel: '整轮动作',
+    summary: '向 1.5 倍移动距离内无阻挡直线的敌方冲锋，按距离增攻减防。',
+  },
+  {
+    id: 'execute',
+    name: '处决',
+    cost: 'fullRound',
+    costLabel: '整轮动作',
+    summary: '对无助状态目标直接造成伤害上限伤害，附近敌方可用反应打断。',
+  },
+  {
+    id: 'prone',
+    name: '卧倒',
+    cost: 'fullRound',
+    costLabel: '整轮动作',
+    summary: '主动倒地：对远程/范围 +3 无名护甲，对近战防御 -6 减值。',
+  },
+  {
+    id: 'first-aid',
+    name: '急救',
+    cost: 'fullRound',
+    costLabel: '整轮动作',
+    summary: '对触及范围内昏厥队友进行医学检定，成功后 1A 转完好并解除昏厥。',
+  },
+  {
+    id: 'pull-punch',
+    name: '留手',
+    cost: 'free',
+    costLabel: '自由动作',
+    summary: '宣言下一次攻击伤害降一级（原本为 B 伤害则伤害减半）。',
+  },
+  {
+    id: 'opportunity-attack',
+    name: '借机攻击',
+    cost: 'reaction',
+    costLabel: '反应动作',
+    summary: '敌方以移动动作离开攻击范围时，回合外立即进行一次无主动加成的攻击。',
+  },
+];
+
 export const OWNER_ONLY_ROOM_TABS = ['maps', 'monsters', 'rewards', 'ops'];
 
 export function canAccessRoomTab(tabId, isOwner) {
@@ -168,14 +265,39 @@ export function canActAsCurrent(currentCombatant, userId, isOwner) {
   return userId !== null && userId !== undefined && currentCombatant.controllerUserId === userId;
 }
 
+/** 判断目标单位是否符合当前攻击方式的 targetScope（any / enemy / ally / self）。 */
+export function isAttackTargetAllowed(attackerCombatant, targetCombatant, rawScope = 'any') {
+  if (!attackerCombatant || !targetCombatant) return false;
+  const scope = Object.prototype.hasOwnProperty.call(TARGET_SCOPE_LABELS, rawScope) ? rawScope : 'any';
+  const sameActor = attackerCombatant.actorId === targetCombatant.actorId;
+  if (scope === 'self') return sameActor;
+  if (sameActor) return false;
+  if (scope === 'enemy') return attackerCombatant.team !== targetCombatant.team;
+  if (scope === 'ally') return attackerCombatant.team === targetCombatant.team;
+  return true;
+}
+
+/** 根据后端返回的 availableActions 判断指定动作消耗是否可执行（free 始终可用）。 */
+export function isActionCostAvailable(availableActions, cost = 'standard') {
+  if (cost === 'free') return true;
+  const avail = availableActions || {};
+  if (cost === 'fullRound') {
+    return Boolean(avail.standard && avail.move && avail.swift);
+  }
+  return Boolean(avail[cost]);
+}
+
 /** 原始动作已用完但可按「标准→移动→迅捷」向下转化时，给按钮的提示文案。 */
 export function actionConversionHint(actions, kind) {
+  if (kind === 'free') return '';
   const a = actions || {};
   const left = toInteger(a[kind], 0);
   if (left > 0) return '';
   if (kind === 'move') return toInteger(a.standard, 0) > 0 ? '将转化标准动作' : '';
   if (kind === 'swift') {
-    return (toInteger(a.move, 0) > 0 || toInteger(a.standard, 0) > 0) ? '将转化标准动作' : '';
+    if (toInteger(a.move, 0) > 0) return '将转化移动动作';
+    if (toInteger(a.standard, 0) > 0) return '将转化标准动作';
+    return '';
   }
   return '';
 }
@@ -316,6 +438,10 @@ export function buildMonsterPayload(form) {
     rangeCells: Math.max(1, toInteger(attack && attack.rangeCells, 1)),
     damageType: String(attack && attack.damageType ? attack.damageType : '').trim() || 'physical',
     severity: ['B', 'L', 'A'].includes(attack && attack.severity) ? attack.severity : 'L',
+    actionCost: Object.prototype.hasOwnProperty.call(ACTION_COST_LABELS, attack && attack.actionCost)
+      ? attack.actionCost : 'standard',
+    targetScope: Object.prototype.hasOwnProperty.call(TARGET_SCOPE_LABELS, attack && attack.targetScope)
+      ? attack.targetScope : 'any',
   }));
   return {
     name: String(source.name || '').trim(),
@@ -365,6 +491,9 @@ const ERROR_TRANSLATIONS = [
   ['out of range', '目标超出射程/范围'],
   ['already dead', '目标已经死亡'],
   ['A combatant cannot attack itself', '单位不能攻击自己'],
+  ['This attack can only target self', '该攻击方式只能以自身为目标'],
+  ['This attack can only target enemies', '该攻击方式只能以敌方为目标'],
+  ['This attack can only target allies', '该攻击方式只能以友方为目标'],
   ['A room already has an active encounter', '当前已有进行中的遭遇'],
   ['Room already has an active encounter', '当前已有进行中的遭遇'],
   ['Round has not', '尚未投先攻'],
@@ -394,11 +523,15 @@ const ERROR_TRANSLATIONS = [
   ['Only the current combatant controller or room owner can end this turn', '只有当前行动者的控制者或房主可以结束回合'],
   ['No standard action remaining this turn', '本回合已没有可用的标准动作'],
   ['No move action remaining this turn', '本回合已没有可用的移动动作'],
+  ['No swift action remaining this turn', '本回合已没有可用的迅捷动作'],
+  ['No reaction action remaining this turn', '本回合已没有可用的反应动作'],
   ['Destination exceeds movement range', '目标距离超过移动力'],
   ['Destination must differ from the current position', '移动目标不能是当前所在格'],
   ['Combatant is not placed on the battle map', '该参战单位尚未放置在战斗地图上'],
   ['Marker not found', '地图标记不存在'],
   ['mode must be brawl or weaponry', '格挡模式必须为 brawl 或 weaponry'],
+  ['mode must be ww or sum', '掷骰模式必须为 ww（骰池）或 sum（常规求和）'],
+  ['explodeOn must be an integer between 5 and 10', '加骰阈值需为 5–10 的整数'],
   ['count must be at most 100', '骰子数量不能超过 100'],
   ['sides must be between 2 and 1000', '骰子面数需在 2–1000 之间'],
   ['modifier must be an integer between -1000 and 1000', '调整值需为 -1000–1000 的整数'],
@@ -427,7 +560,18 @@ export function describeOp(op) {
   if (op.op === 'addBonus') {
     return `${op.target || '?'} ${op.formula != null ? `公式 ${op.formula}` : `+${op.value ?? 0}`}`;
   }
-  if (op.op === 'grantAttack') return `${op.name || op.attackId || '攻击'}（${op.attackId || '?'}）`;
+  if (op.op === 'grantAttack') {
+    const parts = [
+      `${op.name || op.attackId || '攻击'}（${op.attackId || '?'}）`,
+      op.actionCost ? ACTION_COST_LABELS[op.actionCost] || op.actionCost : '',
+      op.rangeCells != null ? `射程 ${op.rangeCells} 格` : '',
+      op.damageType ? op.damageType : '',
+      op.severity ? op.severity : '',
+      op.targetScope && op.targetScope !== 'any' ? TARGET_SCOPE_LABELS[op.targetScope] || op.targetScope : '',
+      Array.isArray(op.features) && op.features.length ? `${op.features.length} 项特性` : '',
+    ].filter(Boolean);
+    return parts.join(' · ');
+  }
   if (op.op === 'grantSpell') return `${op.name || op.spellId || '法术'}（${op.spellId || '?'}）`;
   if (op.op === 'grantEnergyPool') return op.energyPool?.name || op.energyPoolId || '能量池';
   if (op.op === 'addBuff') return `${op.name || op.buffId || '状态'} ×${op.value ?? op.stacks ?? 1}`;

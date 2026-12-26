@@ -33,7 +33,11 @@ function makeSnapshot() {
     name: '英雄甲', icon: '🧙', color: '#6f8dff', maxHealth: 13, maxWillpower: 8, armor: 2,
     initiativeBonus: 2, movementCells: 5,
     blockOptions: { brawl: 2, weaponry: 4 },
-    attacks: [{ id: 'whiteblade', name: '白刃攻击', kind: 'base', dp: 8, extraSuccess: 1, damageCap: 5, rangeCells: 1, damageType: 'physical', severity: 'L' }],
+    attacks: [{
+      id: 'whiteblade', name: '白刃攻击', kind: 'attack', source: 'base', attackType: 'whiteblade',
+      dp: 8, extraSuccess: 1, damageCap: 5, rangeCells: 1, damageType: 'physical', severity: 'L',
+      actionCost: 'standard', targetScope: 'any', note: '', features: [],
+    }],
     state: { health, willpower: { current: 5, max: 8 }, energyPools: [{ id: 'mana', name: '魔力池', current: 3, max: 6 }], attributeDamage: { strength: 1 } },
     effects: [{ id: 'effect-1', actorId: 'actor-1', buffId: 'burn', name: '燃烧', note: '持续', stacks: 2, maxStacks: 3 }],
     dead: false, unconscious: false,
@@ -135,6 +139,11 @@ describe('Vue SSR 渲染冒烟', () => {
       targetBefore: { intact: 12, b: 0, l: 0, a: 0, temp: 0 },
       targetAfter: { intact: 9, b: 0, l: 0, a: 0, temp: 0 },
       targetDead: false, targetUnconscious: false,
+      actionCost: 'standard',
+      convertedFrom: null,
+      triggeredEffects: [
+        { featureId: 'burn', featureName: '灼烧', op: 'addBuff', target: 'entity.target', applied: true, effect: { buffId: 'burn', name: '燃烧', stacks: 2 } },
+      ],
     };
     roomState.lastResultLabel = '自动攻击结算';
     mapImages.urls['scene-1'] = 'data:image/png;base64,';
@@ -171,6 +180,8 @@ describe('Vue SSR 渲染冒烟', () => {
     expect(settings).toContain('离开 / 删除房间');
     const workbench = await render(RealmCombat);
     expect(workbench).toContain('结算记录');
+    expect(workbench).toContain('攻击触发特性效果');
+    expect(workbench).toContain('燃烧');
     const rooms = await render(RealmRooms);
     expect(rooms).toContain('冒险房间');
     const resources = await render(ResourcesPage);
@@ -407,6 +418,11 @@ describe('战斗初始化 / 动作栏 / 行动次序渲染', () => {
     expect(html).toContain('肉搏格挡（技能 2）');
     expect(html).toContain('白刃格挡（技能 4）');
     expect(html).toContain('格挡 2');
+    expect(html).toContain('通用攻击选项');
+    expect(html).toContain('规则书其他战斗动作');
+    expect(html).toContain('全力格挡');
+    expect(html).toContain('专注移动');
+    expect(html).toContain('点击选为攻击目标');
     expect(html).not.toContain('坐标放置 / 移动');
     expect(html).not.toContain('投先攻');
   });
