@@ -1,0 +1,2708 @@
+{
+  "version": "3081b95a1649a5937f475d9028832ba4d4197905",
+  "schema": {
+    "version": "3081b95a1649a5937f475d9028832ba4d4197905",
+    "resourceTypes": [
+      {
+        "value": "bloodline",
+        "label": "血统",
+        "levelMax": 5
+      },
+      {
+        "value": "modification",
+        "label": "改造",
+        "levelMax": 5
+      },
+      {
+        "value": "cultivation",
+        "label": "修炼",
+        "levelMax": 9
+      },
+      {
+        "value": "school",
+        "label": "流派",
+        "levelMax": 5
+      },
+      {
+        "value": "title",
+        "label": "称号",
+        "levelMax": 1
+      },
+      {
+        "value": "skill",
+        "label": "技能",
+        "levelMax": 1
+      },
+      {
+        "value": "item",
+        "label": "物品",
+        "levelMax": 1
+      },
+      {
+        "value": "buff",
+        "label": "状态 Buff",
+        "levelMax": 1
+      }
+    ],
+    "itemKinds": [
+      "equipment",
+      "consumable"
+    ],
+    "buffPersistence": [
+      "encounter",
+      "semi_permanent",
+      "permanent"
+    ],
+    "essences": [
+      "科幻",
+      "魔幻",
+      "特异",
+      "通用"
+    ],
+    "ranks": [
+      "无级别",
+      "无支线",
+      "D",
+      "C",
+      "B",
+      "A",
+      "S"
+    ],
+    "damageTypes": [
+      "physical",
+      "energy",
+      "fire",
+      "cold",
+      "electric",
+      "acid",
+      "holy",
+      "profane",
+      "true",
+      "soul"
+    ],
+    "attributes": [
+      {
+        "id": "strength",
+        "label": "力量",
+        "group": "生理"
+      },
+      {
+        "id": "dexterity",
+        "label": "敏捷",
+        "group": "生理"
+      },
+      {
+        "id": "stamina",
+        "label": "耐力",
+        "group": "生理"
+      },
+      {
+        "id": "intelligence",
+        "label": "智力",
+        "group": "心智"
+      },
+      {
+        "id": "perception",
+        "label": "感知",
+        "group": "心智"
+      },
+      {
+        "id": "resolve",
+        "label": "决心",
+        "group": "心智"
+      },
+      {
+        "id": "composure",
+        "label": "风度",
+        "group": "互动"
+      },
+      {
+        "id": "manipulation",
+        "label": "操控",
+        "group": "互动"
+      },
+      {
+        "id": "presence",
+        "label": "沉着",
+        "group": "互动"
+      }
+    ],
+    "skills": [
+      {
+        "id": "athletics",
+        "label": "运动",
+        "group": "生理"
+      },
+      {
+        "id": "brawl",
+        "label": "肉搏",
+        "group": "生理"
+      },
+      {
+        "id": "firearms",
+        "label": "枪械",
+        "group": "生理"
+      },
+      {
+        "id": "stealth",
+        "label": "躲藏",
+        "group": "生理"
+      },
+      {
+        "id": "survival",
+        "label": "求生",
+        "group": "生理"
+      },
+      {
+        "id": "weaponry",
+        "label": "白刃",
+        "group": "生理"
+      },
+      {
+        "id": "larceny",
+        "label": "手上功夫",
+        "group": "生理"
+      },
+      {
+        "id": "drive",
+        "label": "驾驶",
+        "group": "生理"
+      },
+      {
+        "id": "academics",
+        "label": "学识",
+        "group": "心智"
+      },
+      {
+        "id": "computer",
+        "label": "电脑",
+        "group": "心智"
+      },
+      {
+        "id": "investigation",
+        "label": "调查",
+        "group": "心智"
+      },
+      {
+        "id": "medicine",
+        "label": "医学",
+        "group": "心智"
+      },
+      {
+        "id": "science",
+        "label": "科学",
+        "group": "心智"
+      },
+      {
+        "id": "occult",
+        "label": "神秘学",
+        "group": "心智"
+      },
+      {
+        "id": "craft",
+        "label": "手艺",
+        "group": "心智"
+      },
+      {
+        "id": "empathy",
+        "label": "感受",
+        "group": "互动"
+      },
+      {
+        "id": "animalKen",
+        "label": "动物交谈",
+        "group": "互动"
+      },
+      {
+        "id": "expression",
+        "label": "表达",
+        "group": "互动"
+      },
+      {
+        "id": "subterfuge",
+        "label": "掩饰",
+        "group": "互动"
+      },
+      {
+        "id": "intimidation",
+        "label": "胁迫",
+        "group": "互动"
+      },
+      {
+        "id": "socialize",
+        "label": "交际",
+        "group": "互动"
+      }
+    ],
+    "baseAttacks": [
+      {
+        "id": "whiteblade",
+        "label": "白刃攻击"
+      },
+      {
+        "id": "brawl",
+        "label": "肉搏攻击"
+      },
+      {
+        "id": "semi",
+        "label": "半自动枪械攻击"
+      },
+      {
+        "id": "full",
+        "label": "全自动枪械攻击"
+      },
+      {
+        "id": "bow",
+        "label": "弓箭攻击"
+      }
+    ],
+    "attackTypes": [
+      "whiteblade",
+      "brawl",
+      "semi",
+      "full",
+      "bow",
+      "custom"
+    ],
+    "damageSeverities": [
+      "B",
+      "L",
+      "A"
+    ],
+    "actionCosts": [
+      "standard",
+      "move",
+      "swift",
+      "reaction",
+      "free"
+    ],
+    "targetScopes": [
+      "any",
+      "enemy",
+      "ally",
+      "self"
+    ],
+    "defaultSpellEnergyPool": "magic",
+    "triggers": [
+      "onAttack",
+      "onHit",
+      "onDamage",
+      "onDamaged",
+      "onTurnStart"
+    ],
+    "triggerList": [
+      {
+        "id": "onAttack",
+        "label": "攻击发起时 (onAttack)",
+        "description": "发起攻击掷骰时生效（如临时攻击加值）",
+        "scopes": [
+          "attack"
+        ]
+      },
+      {
+        "id": "onHit",
+        "label": "攻击命中时 (onHit)",
+        "description": "攻击命中目标后触发（如附加状态、回复或伤害）",
+        "scopes": [
+          "attack"
+        ]
+      },
+      {
+        "id": "onDamage",
+        "label": "造成伤害时 (onDamage)",
+        "description": "攻击对目标造成有效伤害后触发",
+        "scopes": [
+          "attack"
+        ]
+      },
+      {
+        "id": "onDamaged",
+        "label": "受到伤害时 (onDamaged)",
+        "description": "角色受到伤害后触发的被动或状态效果",
+        "scopes": [
+          "passive",
+          "buff"
+        ]
+      },
+      {
+        "id": "onTurnStart",
+        "label": "回合开始时 (onTurnStart)",
+        "description": "轮到该角色回合开始时触发的被动或状态效果",
+        "scopes": [
+          "passive",
+          "buff"
+        ]
+      }
+    ],
+    "opTargets": [
+      "entity.target",
+      "entity.self"
+    ],
+    "slots": {
+      "poolBonus": [
+        "inner",
+        "practice"
+      ],
+      "checkBonus6": [
+        "inner",
+        "practice",
+        "gear",
+        "perfect",
+        "morale",
+        "other"
+      ],
+      "bonus7": [
+        "feat",
+        "inner",
+        "practice",
+        "gear",
+        "perfect",
+        "morale",
+        "other"
+      ],
+      "extra6": [
+        "extraInner",
+        "extraPractice",
+        "extraGear",
+        "extraPerfect",
+        "extraMorale",
+        "extraOther"
+      ],
+      "skillFields": [
+        "base",
+        "inner",
+        "practice",
+        "gear",
+        "perfect",
+        "morale",
+        "other"
+      ]
+    },
+    "ops": [
+      {
+        "op": "addBonus",
+        "phase": "calculation",
+        "label": "数值加值 (addBonus)",
+        "description": "对角色属性、技能、派生、豁免、攻击、法术或能量池注入固定值或白名单公式加值。",
+        "allowInNested": true,
+        "allowInBuff": true
+      },
+      {
+        "op": "grantAttack",
+        "phase": "structural",
+        "label": "注册攻击方式 (grantAttack)",
+        "description": "注册一条战斗攻击方式到统一的 attacks[]，支持动作消耗、射程、目标阵营与内嵌特性。",
+        "allowInNested": false,
+        "allowInBuff": false
+      },
+      {
+        "op": "grantSpell",
+        "phase": "structural",
+        "label": "注册法术 (grantSpell)",
+        "description": "注册一条法术行，默认绑定 magic 魔力池，支持威力、耗能与内嵌特性。",
+        "allowInNested": false,
+        "allowInBuff": false
+      },
+      {
+        "op": "grantEnergyPool",
+        "phase": "structural",
+        "label": "注册能量池 (grantEnergyPool)",
+        "description": "为角色注册一个由属性决定的能量池（例如魔力池）。",
+        "allowInNested": false,
+        "allowInBuff": false
+      },
+      {
+        "op": "addBuff",
+        "phase": "runtime",
+        "label": "施加状态 (addBuff)",
+        "description": "运行期 op：向目标添加或叠加指定 buffId 的层数。",
+        "allowInNested": true,
+        "allowInBuff": true
+      },
+      {
+        "op": "removeBuff",
+        "phase": "runtime",
+        "label": "移除状态 (removeBuff)",
+        "description": "运行期 op：减少目标指定 buffId 的层数，留空 stacks 则移除整条。",
+        "allowInNested": true,
+        "allowInBuff": true
+      },
+      {
+        "op": "restoreHealth",
+        "phase": "runtime",
+        "label": "恢复生命槽 (restoreHealth)",
+        "description": "运行期 op：将目标 B / L / A 损伤恢复为完好生命值。",
+        "allowInNested": true,
+        "allowInBuff": true
+      },
+      {
+        "op": "grantTempHealth",
+        "phase": "runtime",
+        "label": "授予临时生命 (grantTempHealth)",
+        "description": "运行期 op：赋予目标临时生命值（与已有值取高）。",
+        "allowInNested": true,
+        "allowInBuff": true
+      },
+      {
+        "op": "dealDamage",
+        "phase": "runtime",
+        "label": "固定伤害 (dealDamage)",
+        "description": "运行期 op：直接造成固定点数与等级（B/L/A）的伤害。",
+        "allowInNested": true,
+        "allowInBuff": true
+      }
+    ],
+    "buffs": [
+      {
+        "id": "sampleBuff",
+        "name": "样例临时状态",
+        "persistence": "encounter",
+        "maxStacks": 3
+      },
+      {
+        "id": "sampleSemiPermanentBuff",
+        "name": "样例半永久状态",
+        "persistence": "semi_permanent",
+        "maxStacks": null
+      }
+    ],
+    "existingResources": [
+      {
+        "id": "origin-magician",
+        "name": "魔术师",
+        "type": "bloodline",
+        "relativePath": "bloodline/origin-magician.md"
+      },
+      {
+        "id": "origin-minor-healing-potion",
+        "name": "弱效治疗药水",
+        "type": "item",
+        "relativePath": "item/origin-minor-healing-potion.md"
+      },
+      {
+        "id": "origin-artificial-root",
+        "name": "人造根源",
+        "type": "modification",
+        "relativePath": "modification/origin-artificial-root.md"
+      },
+      {
+        "id": "origin-mechanist",
+        "name": "机械术士",
+        "type": "school",
+        "relativePath": "school/origin-mechanist.md"
+      },
+      {
+        "id": "origin-fireball",
+        "name": "火球术",
+        "type": "skill",
+        "relativePath": "skill/origin-fireball.md"
+      },
+      {
+        "id": "skill-arcane-lance",
+        "name": "星芒光枪",
+        "type": "skill",
+        "relativePath": "skill/test-arcane-lance.md"
+      },
+      {
+        "id": "skill-flame-slash",
+        "name": "烈焰斩",
+        "type": "skill",
+        "relativePath": "skill/test-flame-slash.md"
+      },
+      {
+        "id": "skill-iron-palm",
+        "name": "震岳重拳",
+        "type": "skill",
+        "relativePath": "skill/test-iron-palm.md"
+      },
+      {
+        "id": "skill-piercing-shot",
+        "name": "穿甲狙击",
+        "type": "skill",
+        "relativePath": "skill/test-piercing-shot.md"
+      },
+      {
+        "id": "skill-quick-dash-strike",
+        "name": "迅影突刺",
+        "type": "skill",
+        "relativePath": "skill/test-quick-dash-strike.md"
+      },
+      {
+        "id": "skill-rallying-pulse",
+        "name": "战地脉冲",
+        "type": "skill",
+        "relativePath": "skill/test-rallying-pulse.md"
+      }
+    ],
+    "sampleTemplates": [
+      {
+        "id": "sampleBloodline",
+        "name": "样例血统",
+        "type": "bloodline",
+        "filename": "sampleBloodline.md",
+        "relativePath": "sample/sampleBloodline.md"
+      },
+      {
+        "id": "sampleBuff",
+        "name": "样例临时状态",
+        "type": "buff",
+        "filename": "sampleBuff.md",
+        "relativePath": "sample/sampleBuff.md"
+      },
+      {
+        "id": "sampleCultivation",
+        "name": "样例修炼",
+        "type": "cultivation",
+        "filename": "sampleCultivation.md",
+        "relativePath": "sample/sampleCultivation.md"
+      },
+      {
+        "id": "sampleItem",
+        "name": "样例物品",
+        "type": "item",
+        "filename": "sampleItem.md",
+        "relativePath": "sample/sampleItem.md"
+      },
+      {
+        "id": "sampleModification",
+        "name": "样例改造",
+        "type": "modification",
+        "filename": "sampleModification.md",
+        "relativePath": "sample/sampleModification.md"
+      },
+      {
+        "id": "sampleSchool",
+        "name": "样例流派",
+        "type": "school",
+        "filename": "sampleSchool.md",
+        "relativePath": "sample/sampleSchool.md"
+      },
+      {
+        "id": "sampleSemiPermanentBuff",
+        "name": "样例半永久状态",
+        "type": "buff",
+        "filename": "sampleSemiPermanentBuff.md",
+        "relativePath": "sample/sampleSemiPermanentBuff.md"
+      },
+      {
+        "id": "sampleSkill",
+        "name": "样例技能",
+        "type": "skill",
+        "filename": "sampleSkill.md",
+        "relativePath": "sample/sampleSkill.md"
+      },
+      {
+        "id": "sampleTitle",
+        "name": "样例称号",
+        "type": "title",
+        "filename": "sampleTitle.md",
+        "relativePath": "sample/sampleTitle.md"
+      }
+    ]
+  },
+  "resources": [
+    {
+      "id": "origin-magician",
+      "name": "魔术师",
+      "type": "bloodline",
+      "levelMax": 2,
+      "rank": "D~C",
+      "prerequisite": "无",
+      "summary": "藏身于现代世界阴影中的神秘追寻者，开通魔术回路并觉醒自身起源。",
+      "essence": "特异",
+      "tags": [
+        "魔术",
+        "施法",
+        "魔力池"
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "name": "魔术新手",
+          "rank": "D",
+          "price": "D+1000",
+          "prerequisite": "无",
+          "summary": "觉醒体内魔术回路，开启魔力能量池并步入神秘。",
+          "features": [
+            {
+              "id": "magician-attribute-boost",
+              "name": "属性提升",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.intelligence.poolBonus.inner",
+                  "value": 1
+                },
+                {
+                  "op": "addBonus",
+                  "target": "attribute.stamina.poolBonus.inner",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "id": "magician-spellcasting-level",
+              "name": "获得施法等级",
+              "ops": []
+            },
+            {
+              "id": "enter-mystery",
+              "name": "步入神秘",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "skill.occult.inner",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "id": "open-magic-circuits",
+              "name": "开通魔术回路",
+              "ops": [
+                {
+                  "op": "grantEnergyPool",
+                  "energyPoolId": "mana",
+                  "energyPool": {
+                    "name": "魔力",
+                    "attr1": "intelligence",
+                    "attr2": "perception",
+                    "recovery": "长休自动回满；短休进行智力+感知检定，每1个成功数恢复1点"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "name": "起源觉醒",
+          "rank": "C",
+          "price": "C+2000",
+          "summary": "魔术回路完全觉醒，从地/火/风/水/虚中选择自身起源。",
+          "features": [
+            {
+              "id": "origin-magician-attribute-boost",
+              "name": "属性提升",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.intelligence.poolBonus.inner",
+                  "value": 2
+                },
+                {
+                  "op": "addBonus",
+                  "target": "attribute.stamina.poolBonus.inner",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "id": "origin-magician-spellcasting-level",
+              "name": "获得施法等级",
+              "ops": []
+            },
+            {
+              "id": "origin-awakening",
+              "name": "起源觉醒",
+              "ops": []
+            }
+          ]
+        }
+      ],
+      "prose": "# 魔术师（origin 完整迁移）\n\n迁移自 `docs/origin/资源列表/血统/血统-特异-魔术师.txt`。frontmatter 中只写入当前 op 能表达的部分，其余原文规则保留如下。\n\n## 原始正文\n\n魔术师\n在远离神话与传说，大部分的奇迹被遗忘与否定，科学为主流的现代世界，还有少数的一群人固执的使用着被一般人所遗忘禁断的知识与神秘，\n追求着科学无法到达的目标......以到达世界\"根源\"的外侧为主,还有一些庸俗的追求如永生,奇迹或者只是高人一等的骄傲进行着无止尽的研究，\n祭仪和战斗，不过并非所有的魔术师都是如此，只要是群体就一定会产生\"异端\"为了其他人所无法理解的信念与理想走上此道.....\n他们藏身于世界的阴影之中,不为外人所知,魔术师就是这样的一群特异群体.\n\n=============================================================================================\n\n魔术新手\nD级\nD+1000\n前提：无\n*开启魔力能量池\n\n介绍：你尝试着觉醒体内的魔术回路，能够初步使用魔力进行一些简易效应。\n\n智力+1，耐力+1\n特性：属性提升，获得施法等级，步入神秘，开通魔术回路\n\n步入神秘：你的神秘学相关检定获得2DP内在加值\n\n开通魔术回路：你获得了一个额外的魔力器官，可以将生命值变换为魔力\n你的魔力能量池大小增加传奇耐力*2点\n\n==============================================================================================\n\n起源觉醒\nC级\nC+2000\n\n介绍：你的学习初步的完成，你体内的魔术回路基本完全觉醒了，能被授予刻印的已经被授予，算是一个接受学徒仰望，独当一面的魔术师了，\n魔术刻印乃魔术师传承给其徒弟或后代（通常同时具有两者身份）的魔术遗产结晶，里面包含固定着家族的特色魔术并且辅助其更好更快速的使用法术，\n这时候的魔术师根据其自身的根源与爱好还有魔术刻印的组合产生了很多种战斗方式。\n\n智力+2，耐力+2\n特性：属性提升，获得施法等级，起源觉醒（双特性）\n\n起源觉醒：所谓的“起源”可以说是自己灵魂的体现，也是自己天赋能力的所在，现在，你的起源觉醒了。\n你可以从以下起源中选择一项，来获得对应的所有好处。\n----------------------------------------------------------------------------------------------\n地：地属性拥有将能量与物质融为一体的天赋。这表现为你在神秘学上获得“附魔”和“创造”2个专业，当你施展法术时，如果该法术的专业具备这两个专业中的任何一个，则该法术的威力值提升6点。\n\n火：火属性拥有将能量凝聚造成直接或间接伤害的天赋。这表现为你在神秘学上获得“塑能”和“诅咒”2个专业。\n当你施展法术时，如果该法术的专业具备这两个专业中的任何一个，则该法术的威力值提升7点。\n\n风：风属性拥有使能量流动，转变，固定化的天赋。这表现为你在神秘学上获得“变化”和“结界”2个专业。\n当你施展法术时，如果该法术的专业具备这两个专业中的任何一个，则该法术的威力值提升7点。\n\n水：水属性拥有利用能量来进行感知和影响的天赋。这表现为你在神秘学上获得“精神”和“幻象”2个专业。\n当你施展法术时，如果该法术的专业具备这两个专业中的任何一个，则该法术的威力值提升7点。\n\n虚：虚属性拥有利用能量来创造魔力传递媒介的天赋。虚被认为是魔力的传播介质，没有这个要素的话魔术将无法成立。\n选择任意两个法术专业获得，你施展的法术若具备这两个专业中的任何一个，则该法术获得6DP内在加值。\n---------------------------------------------------\n\n## 迁移说明\n\n- 等级名：第 1 层 `魔术新手`，第 2 层 `起源觉醒`；特性名才是 `属性提升`、`获得施法等级`、`步入神秘`、`开通魔术回路` 等。\n- 属性提升：`attribute.intelligence.poolBonus.inner`、`attribute.stamina.poolBonus.inner`。\n- 步入神秘：`skill.occult.inner` +2。\n- 开通魔术回路：通过 `grantEnergyPool` 注册 `mana` 能量池（大小按智力 + 感知计算，恢复方式保留为文本）。\n- `获得施法等级`、专业选择、法术威力条件加值、生命值换魔力、传奇耐力*2 的能量池上限加值尚未自动化，对应特性先以空 `ops` 保留结构。",
+      "_relativePath": "bloodline/origin-magician.md"
+    },
+    {
+      "id": "origin-minor-healing-potion",
+      "name": "弱效治疗药水",
+      "type": "item",
+      "levelMax": 1,
+      "rank": "无支线",
+      "price": "500",
+      "prerequisite": "无",
+      "summary": "以一个移动动作饮用，立刻恢复 6 点严重伤害与 3 点恶性伤害。",
+      "essence": "魔幻",
+      "tags": [
+        "消耗品",
+        "药水",
+        "治疗"
+      ],
+      "itemKind": "consumable",
+      "actionCost": "move",
+      "targetScope": "self",
+      "levels": [
+        {
+          "level": 1,
+          "name": "弱效治疗药水",
+          "features": [
+            {
+              "id": "drink-potion",
+              "name": "饮用",
+              "ops": [
+                {
+                  "op": "restoreHealth",
+                  "l": 6,
+                  "a": 3
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 弱效治疗药水（origin 完整迁移）\n\n迁移自 `docs/origin/资源列表/物品/消耗品类/药水、药剂、丹药/无支线/魔幻-药水-弱效治疗药水.txt`。\n\n## 原始正文\n\n弱效治疗药水\n无支线\n500\n\n描述：《泰拉瑞亚》中使用蘑菇和凝胶炼制的治疗药水，拥有轻微的治疗效果。\n\n效果：以一个移动动作饮用，立刻恢复6点严重伤害与3点恶性伤害。\n\n## 迁移说明\n\n- 等级名：`弱效治疗药水`；特性/使用方式为 `饮用`。\n- 恢复 6 点严重伤害与 3 点恶性伤害：`restoreHealth { l: 6, a: 3 }`。\n- 通过 `POST /api/rooms/:roomId/actors/:actorId/use-item` 使用，战斗中消耗移动动作并扣减角色卡背包库存。",
+      "_relativePath": "item/origin-minor-healing-potion.md"
+    },
+    {
+      "id": "origin-artificial-root",
+      "name": "人造根源",
+      "type": "modification",
+      "levelMax": 1,
+      "rank": "D",
+      "price": "D+1000",
+      "prerequisite": "耐力3，感知3，神秘学3",
+      "summary": "移植人造根源碎片以亲和世界根源，降低法术消耗并敏锐感知万物。",
+      "essence": "特异",
+      "tags": [
+        "根源",
+        "施法辅助",
+        "智力"
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "name": "人造根源碎片",
+          "rank": "D",
+          "price": "D+1000",
+          "prerequisite": "耐力3，感知3，神秘学3",
+          "summary": "敏捷+2、感知+2，开启人造根源技能树与感应万物。",
+          "features": [
+            {
+              "id": "artificial-root-attribute-boost",
+              "name": "属性提升",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.dexterity.poolBonus.inner",
+                  "value": 2
+                },
+                {
+                  "op": "addBonus",
+                  "target": "attribute.perception.poolBonus.inner",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "id": "artificial-root-extra-boost",
+              "name": "属性额外提升",
+              "ops": []
+            },
+            {
+              "id": "link-root",
+              "name": "链接根源",
+              "ops": []
+            },
+            {
+              "id": "sense-all",
+              "name": "感应万物",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.intelligence.checkBonus.inner",
+                  "value": 2
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 人造根源（origin 完整迁移）\n\n迁移自 `docs/origin/资源列表/改造/改造-特异-人造根源.txt`。frontmatter 中只写入当前 op 能表达的部分，其余原文规则保留如下。\n\n## 原始正文\n\n人造根源\n无数魔术师穷极几代都在追求虚无缥缈的“根源”，然而神话时代褪去后，触碰根源已经是不可及的梦了。有智者注意到，虽然人类无法触碰到“根源”，但是极少数个体自出生起便与“根源”有着微弱的链接。以此为原理，通过移植人造根源，一代一代下去，最终会有诞生出与根源亲和的个体\n\n=============================================================================================\n\n人造根源碎片\nD级\nD+1000\n前提：耐力3，感知3，神秘学3\n*开启人造根源技能树\n\n介绍：即使是人造的根源，也非寻常肉体能够承受的，只能通过一点一点移植其碎片来慢慢适应。\n\n敏捷+2，感知+2\n特性：属性提升，属性额外提升，链接根源，感应万物（双特性）\n\n链接根源：并非消耗魔力而是直接借助“根源”的力量来施展奇迹。\n当你施法的魔法等级小等于该改造等级时，其魔法的能耗-1。若减低能耗后，该魔法的能耗小等于1，则不减低能耗，而是改为威力+2。\n\n感应万物：被植入根源后，你对于万事万物的变化更加敏感。\n你免疫D级措手不及，你智力系检定中获得2DP内在加值。\n\n=============================================================================================\n\n人造根源技能树\n\n---------------------------------------------------------------------------------------------\n\nD级：\n\n微领域展开（开启技能树赠送）\n介绍：无\n\n法术专业：结界\n施法成分：姿势/言语\n范围:以自身为圆心，长轴略高于自身身高的椭圆\n能耗:1\n威力:3\n持续时间:1场景（或20min）\n\n效果:该法术无须检定。你围绕自身创建一圈无色无实体的结界，每当你释放的法术穿过该结界时，你可以选择以下两个效果之一触发\n-使本次施法检定额外获得1个附加成功。\n-使本次施法检定获得3点内在加值。\n\n任何时候，你可以以一个自由动作提前结束本法术\n在法术结束时，你会立刻受到2L不可避免的真实伤害。在实际上的表现可能为你突然感到一阵剧烈的头痛。\n\n## 迁移说明\n\n- 等级名：第 1 层 `人造根源碎片`；特性包括 `属性提升`、`属性额外提升`、`链接根源`、`感应万物`。\n- 属性提升的敏捷 +2、感知 +2：`attribute.dexterity.poolBonus.inner`、`attribute.perception.poolBonus.inner`。\n- 感应万物的智力系检定 +2DP：`attribute.intelligence.checkBonus.inner`。\n- 属性额外提升、链接根源、免疫措手不及、技能树与微领域展开尚未自动化，对应特性先以空 `ops` 保留结构。",
+      "_relativePath": "modification/origin-artificial-root.md"
+    },
+    {
+      "id": "sampleBloodline",
+      "name": "样例血统",
+      "type": "bloodline",
+      "levelMax": 5,
+      "levels": [
+        {
+          "level": 1,
+          "name": "初醒之血",
+          "features": [
+            {
+              "id": "sample-bloodline-strong-blood",
+              "name": "强健血脉",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.strength.poolBonus.inner",
+                  "value": 2
+                },
+                {
+                  "op": "addBonus",
+                  "target": "attribute.stamina.poolBonus.inner",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "id": "sample-bloodline-hunter-instinct",
+              "name": "猎手本能",
+              "ops": [
+                {
+                  "op": "grantAttack",
+                  "attackId": "sample-attack1",
+                  "name": "样例攻击1",
+                  "attackType": "custom",
+                  "attr": "strength",
+                  "skill": "brawl",
+                  "availableWhen": "conditionName",
+                  "rangeCells": 1,
+                  "damageType": "physical",
+                  "severity": "L",
+                  "actionCost": "standard",
+                  "maxDamage": "default",
+                  "note": "样例攻击说明",
+                  "features": [
+                    {
+                      "id": "sample-attack1-bonus",
+                      "name": "样例攻击临时加成",
+                      "trigger": {
+                        "condition": "onAttack"
+                      },
+                      "ops": [
+                        {
+                          "op": "addBonus",
+                          "target": "skill.brawl.inner",
+                          "value": 1,
+                          "onTrigger": true
+                        }
+                      ]
+                    },
+                    {
+                      "id": "sample-attack1-effect",
+                      "name": "样例攻击命中效果",
+                      "trigger": {
+                        "condition": "onHit"
+                      },
+                      "ops": [
+                        {
+                          "op": "addBuff",
+                          "target": "entity.target",
+                          "buffId": "sampleBuff",
+                          "name": "样例状态",
+                          "value": 1,
+                          "maxStacks": 3,
+                          "onTrigger": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "name": "沸腾之血",
+          "features": [
+            {
+              "id": "sample-bloodline-battle-instinct",
+              "name": "战斗直觉",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.strength.checkBonus.inner",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "name": "辉光之血",
+          "features": [
+            {
+              "id": "sample-bloodline-blood-spell",
+              "name": "血脉法术",
+              "ops": [
+                {
+                  "op": "grantSpell",
+                  "spellId": "sample-spell1",
+                  "name": "样例法术1",
+                  "spellType": "塑能",
+                  "availableWhen": "speak/motion",
+                  "potency": 3,
+                  "cost": 1,
+                  "maxDamage": "default",
+                  "note": "样例法术说明"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "name": "不朽之血",
+          "features": [
+            {
+              "id": "sample-bloodline-blood-spring",
+              "name": "血脉泉眼",
+              "ops": [
+                {
+                  "op": "grantEnergyPool",
+                  "energyPoolId": "sample-pool",
+                  "energyPool": {
+                    "name": "样例能量池",
+                    "attr1": "intelligence",
+                    "attr2": "perception",
+                    "recovery": "长休回满；短休时的恢复方式由资源说明决定"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 5,
+          "name": "始祖之血",
+          "features": [
+            {
+              "id": "sample-bloodline-primordial-body",
+              "name": "原初体质",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.strength.poolBonus.inner",
+                  "value": 2
+                },
+                {
+                  "op": "addBonus",
+                  "target": "attribute.stamina.poolBonus.inner",
+                  "value": 2
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 样例血统\n\n本文件是血统资源的标准五层模板，对应 D / C / B / A / S 五个等级，仅供编写格式参考，不具备实际游戏数值意义。\n\n> `levels[].name` 表示这一级血统的名称（如“初醒之血”），不是特性名称；`features[].name` 才是这一级包含的具体特性（如“强健血脉”）。\n\n## D 级 · 初醒之血\n\n- 特性「强健血脉」：`addBonus` 提升力量与耐力的属性值，使用 `poolBonus.inner`。\n- 特性「猎手本能」：`grantAttack` 注册一条带内嵌特性的样例攻击。\n\n## C 级 · 沸腾之血\n\n- 特性「战斗直觉」：`addBonus` 提升检定值，使用 `checkBonus.inner`。\n\n## B 级 · 辉光之血\n\n- 特性「血脉法术」：`grantSpell` 注册一条样例法术行。\n\n## A 级 · 不朽之血\n\n- 特性「血脉泉眼」：`grantEnergyPool` 注册一条样例能量池行；恢复方式目前是说明文本。\n\n## S 级 · 始祖之血\n\n- 特性「原初体质」：继续通过 `addBonus` 提升属性值。\n\n> 实际资源只需要填写已存在的等级；本文件展示的是 `levelMax: 5` 时的完整五层结构。",
+      "_relativePath": "sample/sampleBloodline.md"
+    },
+    {
+      "id": "sampleCultivation",
+      "name": "样例修炼",
+      "type": "cultivation",
+      "levelMax": 9,
+      "levels": [
+        {
+          "level": 1,
+          "name": "引气入体",
+          "features": [
+            {
+              "id": "sample-cultivation-feature1",
+              "name": "灵气感知",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.resolve.poolBonus.inner",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "name": "筑基固本",
+          "features": [
+            {
+              "id": "sample-cultivation-feature2",
+              "name": "经脉拓宽",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.resolve.checkBonus.inner",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "name": "灵气化罡",
+          "features": [
+            {
+              "id": "sample-cultivation-feature3",
+              "name": "罡气护体",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.stamina.poolBonus.inner",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "name": "神识初成",
+          "features": [
+            {
+              "id": "sample-cultivation-feature4",
+              "name": "神识外放",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.perception.checkBonus.inner",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 5,
+          "name": "金丹凝聚",
+          "features": [
+            {
+              "id": "sample-cultivation-feature5",
+              "name": "丹火淬体",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.resolve.poolBonus.inner",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 6,
+          "name": "元婴出窍",
+          "features": [
+            {
+              "id": "sample-cultivation-feature6",
+              "name": "元神显化",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.resolve.checkBonus.inner",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 7,
+          "name": "化神合道",
+          "features": [
+            {
+              "id": "sample-cultivation-feature7",
+              "name": "法则感悟",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.stamina.poolBonus.inner",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 8,
+          "name": "炼虚返真",
+          "features": [
+            {
+              "id": "sample-cultivation-feature8",
+              "name": "虚空穿行",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.perception.checkBonus.inner",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 9,
+          "name": "大乘圆满",
+          "features": [
+            {
+              "id": "sample-cultivation-feature9",
+              "name": "大道归一",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.resolve.poolBonus.inner",
+                  "value": 2
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 样例修炼\n\n修炼资源模板。当前配置中修炼 `levelMax` 最大为 9，因此示例给出 1–9 层完整结构：等级名依次为「引气入体 / 筑基固本 / 灵气化罡 / 神识初成 / 金丹凝聚 / 元婴出窍 / 化神合道 / 炼虚返真 / 大乘圆满」，每层再分别列出特性及其效果单元。\n\n> 本文件只作格式模板，数值与境界名称没有实际游戏意义。",
+      "_relativePath": "sample/sampleCultivation.md"
+    },
+    {
+      "id": "sampleItem",
+      "name": "样例物品",
+      "type": "item",
+      "levelMax": 1,
+      "itemKind": "equipment",
+      "levels": [
+        {
+          "level": 1,
+          "name": "制式装备",
+          "features": [
+            {
+              "id": "sample-item-feature1",
+              "name": "精工打造",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.strength.checkBonus.gear",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 样例物品\n\n物品资源模板，当前只有 1 级，等级名为「制式装备」，特性为「精工打造」，并且必须填写 `itemKind`：\n\n- `equipment`：装备类，本模板采用此值；\n- `consumable`：消耗品类，可改用 `restoreHealth`、`grantTempHealth`、`dealDamage` 等运行期 op。\n\n本模板的示例 op 演示装备带来的器械加值。数值与效果没有实际游戏意义。",
+      "_relativePath": "sample/sampleItem.md"
+    },
+    {
+      "id": "sampleModification",
+      "name": "样例改造",
+      "type": "modification",
+      "levelMax": 5,
+      "levels": [
+        {
+          "level": 1,
+          "name": "初次改造",
+          "features": [
+            {
+              "id": "sample-modification-feature1",
+              "name": "强化骨骼",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.stamina.poolBonus.inner",
+                  "value": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "name": "神经适配",
+          "features": [
+            {
+              "id": "sample-modification-feature2",
+              "name": "反射增幅",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.dexterity.checkBonus.inner",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "name": "武装模块",
+          "features": [
+            {
+              "id": "sample-modification-feature3",
+              "name": "内置武装",
+              "ops": [
+                {
+                  "op": "grantAttack",
+                  "attackId": "sample-mod-attack",
+                  "name": "样例改造攻击",
+                  "attackType": "custom",
+                  "attr": "strength",
+                  "skill": "brawl",
+                  "availableWhen": "conditionName",
+                  "rangeCells": 1,
+                  "damageType": "physical",
+                  "severity": "L",
+                  "actionCost": "standard",
+                  "maxDamage": "default",
+                  "note": "样例改造结构行"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "name": "核心扩容",
+          "features": [
+            {
+              "id": "sample-modification-feature4",
+              "name": "超频回路",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attack.brawl.extraSuccessBonus.extraInner",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 5,
+          "name": "完全体",
+          "features": [
+            {
+              "id": "sample-modification-feature5",
+              "name": "双重核心",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.stamina.poolBonus.inner",
+                  "value": 2
+                },
+                {
+                  "op": "addBonus",
+                  "target": "attribute.resolve.poolBonus.inner",
+                  "value": 2
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 样例改造\n\n改造资源模板，结构仿照样例血统：通过 `levels` 描述每个等级解锁的 `features`，每个特性用 `ops` 表示可复用效果单元。\n\n- 第 1–5 层依次为「初次改造 / 神经适配 / 武装模块 / 核心扩容 / 完全体」，对应样例 D/C/B/A/S 等级；每层的 `name` 是等级名，下面的 `features[].name` 才是特性名。\n- 属性提升使用 `addBonus` 的 `attribute.<id>.poolBonus.inner`。\n- `grantAttack` 会在计算时生成带命名空间 id 的结构行。\n- 本文件只作格式模板，数值与效果没有实际游戏意义。",
+      "_relativePath": "sample/sampleModification.md"
+    },
+    {
+      "id": "sampleSchool",
+      "name": "样例流派",
+      "type": "school",
+      "levelMax": 5,
+      "levels": [
+        {
+          "level": 1,
+          "name": "拜师入门",
+          "features": [
+            {
+              "id": "sample-school-feature1",
+              "name": "身法根基",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.dexterity.checkBonus.inner",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "name": "初试锋芒",
+          "features": [
+            {
+              "id": "sample-school-feature2",
+              "name": "兵刃专精",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attack.whiteblade.bonuses.other",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "name": "独当一面",
+          "features": [
+            {
+              "id": "sample-school-feature3",
+              "name": "流派招式",
+              "ops": [
+                {
+                  "op": "grantAttack",
+                  "attackId": "sample-school-attack",
+                  "name": "样例流派招式",
+                  "attackType": "whiteblade",
+                  "attr": "dexterity",
+                  "skill": "weaponry",
+                  "availableWhen": "motion",
+                  "rangeCells": 1,
+                  "damageType": "physical",
+                  "severity": "L",
+                  "actionCost": "standard",
+                  "maxDamage": "default",
+                  "note": "样例流派结构行"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "name": "登堂入室",
+          "features": [
+            {
+              "id": "sample-school-feature4",
+              "name": "战意凝聚",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "skill.weaponry.other",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 5,
+          "name": "一代宗师",
+          "features": [
+            {
+              "id": "sample-school-feature5",
+              "name": "宗师风范",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.dexterity.checkBonus.inner",
+                  "value": 2
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 样例流派\n\n流派资源模板，结构仿照样例血统。`school` 对应资源大类中的流派，等级上限为 5；第 1–5 层的等级名为「拜师入门 / 初试锋芒 / 独当一面 / 登堂入室 / 一代宗师」，特性的名称与等级名分开填写。\n\n> 本文件只作格式模板，数值与效果没有实际游戏意义。",
+      "_relativePath": "sample/sampleSchool.md"
+    },
+    {
+      "id": "sampleSkill",
+      "name": "样例技能",
+      "type": "skill",
+      "levelMax": 1,
+      "levels": [
+        {
+          "level": 1,
+          "name": "基础掌握",
+          "features": [
+            {
+              "id": "sample-skill-feature1",
+              "name": "熟练技艺",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "skill.academics.inner",
+                  "value": 1
+                },
+                {
+                  "op": "grantSpell",
+                  "spellId": "sample-skill-spell",
+                  "name": "样例技能法术",
+                  "spellType": "通用",
+                  "availableWhen": "motion",
+                  "potency": 1,
+                  "cost": 0,
+                  "maxDamage": "default",
+                  "note": "样例技能带来的结构法术"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 样例技能\n\n技能资源模板，当前只有 1 级，等级名为「基础掌握」，该等级包含特性「熟练技艺」。`ops` 可组合数值加值、`grantAttack`、`grantSpell` 等效果单元，本例展示 `addBonus` 与 `grantSpell`。\n\n> 本文件只作格式模板，数值与效果没有实际游戏意义。",
+      "_relativePath": "sample/sampleSkill.md"
+    },
+    {
+      "id": "sampleTitle",
+      "name": "样例称号",
+      "type": "title",
+      "levelMax": 1,
+      "levels": [
+        {
+          "level": 1,
+          "name": "荣耀加身",
+          "features": [
+            {
+              "id": "sample-title-feature1",
+              "name": "声望加成",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.presence.checkBonus.inner",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 样例称号\n\n称号资源模板。称号当前只有 1 级，使用 `levelMax: 1`；等级名为「荣耀加身」，仅包含特性「声望加成」。特性与 op 的结构和血统一致。\n\n> 本文件只作格式模板，数值与效果没有实际游戏意义。",
+      "_relativePath": "sample/sampleTitle.md"
+    },
+    {
+      "id": "origin-mechanist",
+      "name": "机械术士",
+      "type": "school",
+      "levelMax": 1,
+      "rank": "D",
+      "price": "D+1000",
+      "prerequisite": "枪械4，敏捷3",
+      "summary": "手雷与子弹的主宰者，强化枪械弹道、弹药穿透与特殊装填。",
+      "essence": "科幻",
+      "tags": [
+        "枪械",
+        "远程",
+        "弹药"
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "name": "机械术士",
+          "rank": "D",
+          "price": "D+1000",
+          "prerequisite": "枪械4，敏捷3",
+          "summary": "枪械攻击 +2DP，开启机械术士技能树。",
+          "features": [
+            {
+              "id": "overload-loading",
+              "name": "超负荷装填",
+              "ops": []
+            },
+            {
+              "id": "ammo-improvement",
+              "name": "弹药改良",
+              "ops": []
+            },
+            {
+              "id": "enhanced-ballistics",
+              "name": "强化弹道",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attack.semi.bonuses.other",
+                  "value": 2
+                },
+                {
+                  "op": "addBonus",
+                  "target": "attack.full.bonuses.other",
+                  "value": 2
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 机械术士（origin 完整迁移）\n\n迁移自 `docs/origin/资源列表/流派/流派-科幻-机械术士.txt`。frontmatter 中只写入当前 op 能表达的部分，其余原文规则保留如下。\n\n## 原始正文\n\n机械术士\nD\nD+1000\n前提：枪械4 敏捷3\n*开启机械术士技能树\n\n\n介绍：手雷与子弹的主宰者，大范围的手雷与各种子弹纷飞的交叉射击中，没有目标可以逃脱。 \n---------------------------------------------------------------\n\n特性：超负荷装填 弹药改良 强化弹道\n\n超负荷装填：为子弹装填特殊弹药，每回合一次，可以改变一次弹药伤害类型，从火、冰、电中选择一个获得。 \n\n弹药改良：增加子弹的穿透力和杀伤力，在使用枪械类武器时增加1点武器伤害，如果为步枪/狙击枪则额外提升1点【高速】。\n\n强化弹道：你能够更优秀的重新设计枪械膛线，增加弹药出膛的稳定度和速度，以此来获得更强大的威力。\n使用枪械进行攻击时，你获得2DP招式加值。\n\n================================================================\n\n机械术士技能树\n\n----------------------------------------------------------------\n\nD级：\n\n----------------------------------------------------------------\n\n虚拟子弹（开启技能树时赠送）\n在每个战斗轮开始时，你指定一把枪械，为其生成一颗虚拟子弹（1L）。\n这颗子弹处于存在与不存在的叠加态，在击中目标或者战斗轮结束时自动消失。\n该子弹不可转交，仅你自己可使用。\n\n----------------------------------------------------------------\n\n## 迁移说明\n\n- 等级名：`机械术士`；原列特性为 `超负荷装填`、`弹药改良`、`强化弹道`。\n- 强化弹道中的枪械攻击 +2DP：暂以 `other` 槽映射到基础攻击 `semi`、`full` 的 `bonuses`。\n- 超负荷装填、弹药改良、武器伤害、高速、虚拟子弹和技能树尚未自动化，前两项特性先以空 `ops` 保留结构。",
+      "_relativePath": "school/origin-mechanist.md"
+    },
+    {
+      "id": "origin-fireball",
+      "name": "火球术",
+      "type": "skill",
+      "levelMax": 1,
+      "rank": "D",
+      "price": "D+500",
+      "prerequisite": "智力4，神秘学3",
+      "summary": "用魔力凝聚火球轰向敌人，造成灼烧严重伤害或施加燃烧点数。",
+      "essence": "魔幻",
+      "tags": [
+        "法术",
+        "塑能",
+        "火焰"
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "name": "火球术",
+          "rank": "D",
+          "price": "D+500",
+          "prerequisite": "智力4，神秘学3",
+          "features": [
+            {
+              "id": "learn-fireball",
+              "name": "掌握火球术",
+              "ops": [
+                {
+                  "op": "grantSpell",
+                  "spellId": "fireball",
+                  "name": "火球术",
+                  "spellType": "塑能",
+                  "availableWhen": "motion",
+                  "note": "施法检定成功数造成灼烧严重伤害；可选择不造成伤害而施加等量燃烧点数，对方反射豁免。",
+                  "potency": 3,
+                  "cost": 1,
+                  "damageType": "fire",
+                  "severity": "L",
+                  "actionCost": "standard",
+                  "targetScope": "enemy",
+                  "maxDamage": "default"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 火球术（origin 完整迁移）\n\n迁移自 `docs/origin/资源列表/法术/D级/塑能与其它/塑能-火球术.txt`。这里将法术视为可学习的 `skill` 资源，通过 `grantSpell` 生成法术行。\n\n## 原始正文\n\n火球术\nD级\nD+500\n前提：智力4，神秘学3\n\n介绍：你用魔力凝聚出一团火球，轰向敌人。\n\n法术专业：塑能\n施法成分：姿势\n射程：智力*10\n能耗：1\n威力：3\n\n效果：你将一个火球射向敌人，造成等同于施法检定成功数的灼烧严重伤害。\n可以选择不造成伤害，而是施加等同于伤害量的燃烧点数，对方反射豁免。\n你可以通过在施法时喊出“伊格尼斯！”以此来为本次检定获得2DP士气加值\n\n使用15xp可以研发，使造成的燃烧点数无法豁免。\n\n## 迁移说明\n\n- 等级名：`火球术`；该技能资源只有一个习得特性 `掌握火球术`。\n- 使用 `grantSpell` 写入名称、塑能专业、姿势成分、威力 3、能耗 1。\n- 伤害/燃烧选择、反射豁免、喊话触发的 2DP 士气加值、研发后的不可豁免尚未自动化。",
+      "_relativePath": "skill/origin-fireball.md"
+    },
+    {
+      "id": "skill-arcane-lance",
+      "name": "星芒光枪",
+      "type": "skill",
+      "levelMax": 1,
+      "rank": "D",
+      "price": "D+500",
+      "prerequisite": "智力4，神秘学3",
+      "summary": "6 格远程能量贯穿攻击，命中对目标施加半永久星辉印记。",
+      "essence": "特异",
+      "tags": [
+        "能量",
+        "远程",
+        "印记"
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "name": "掌握星芒光枪",
+          "features": [
+            {
+              "id": "learn-arcane-lance",
+              "name": "星芒光枪",
+              "ops": [
+                {
+                  "op": "grantAttack",
+                  "attackId": "arcane-lance",
+                  "name": "星芒光枪",
+                  "attackType": "custom",
+                  "attr": "intelligence",
+                  "skill": "occult",
+                  "availableWhen": "speak/motion",
+                  "rangeCells": 6,
+                  "damageType": "energy",
+                  "severity": "L",
+                  "actionCost": "standard",
+                  "targetScope": "enemy",
+                  "maxDamage": "default",
+                  "note": "6 格远程能量贯穿攻击，命中施加半永久星辉印记。",
+                  "features": [
+                    {
+                      "id": "arcane-brand",
+                      "name": "星辉印记",
+                      "trigger": {
+                        "condition": "onHit"
+                      },
+                      "ops": [
+                        {
+                          "op": "addBuff",
+                          "target": "entity.target",
+                          "buffId": "sampleSemiPermanentBuff",
+                          "name": "星辉印记",
+                          "value": 1,
+                          "onTrigger": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 星芒光枪\n\n测试用远程能量攻击技能，演示命中施加 `semi_permanent` 半永久 Buff。",
+      "_relativePath": "skill/test-arcane-lance.md"
+    },
+    {
+      "id": "skill-flame-slash",
+      "name": "烈焰斩",
+      "type": "skill",
+      "levelMax": 1,
+      "rank": "D",
+      "price": "D+500",
+      "prerequisite": "白刃3",
+      "summary": "近战火焰重斩，命中后对目标附加遭遇级灼痕状态。",
+      "essence": "魔幻",
+      "tags": [
+        "白刃",
+        "火焰",
+        "近战"
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "name": "掌握烈焰斩",
+          "features": [
+            {
+              "id": "learn-flame-slash",
+              "name": "烈焰斩",
+              "ops": [
+                {
+                  "op": "grantAttack",
+                  "attackId": "flame-slash",
+                  "name": "烈焰斩",
+                  "attackType": "whiteblade",
+                  "attr": "strength",
+                  "skill": "weaponry",
+                  "availableWhen": "motion",
+                  "rangeCells": 1,
+                  "damageType": "fire",
+                  "severity": "L",
+                  "actionCost": "standard",
+                  "targetScope": "enemy",
+                  "maxDamage": "default",
+                  "note": "近战火焰重斩，命中后附加临时状态样例。",
+                  "features": [
+                    {
+                      "id": "flame-slash-hit",
+                      "name": "炽焰余温",
+                      "trigger": {
+                        "condition": "onHit"
+                      },
+                      "ops": [
+                        {
+                          "op": "addBuff",
+                          "target": "entity.target",
+                          "buffId": "sampleBuff",
+                          "name": "烈焰灼痕",
+                          "value": 1,
+                          "maxStacks": 3,
+                          "onTrigger": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 烈焰斩\n\n测试用白刃火焰技能，注册 1 项标准动作近战火焰攻击，命中后施加遭遇级 Buff。",
+      "_relativePath": "skill/test-flame-slash.md"
+    },
+    {
+      "id": "skill-iron-palm",
+      "name": "震岳重拳",
+      "type": "skill",
+      "levelMax": 1,
+      "rank": "D",
+      "price": "D+500",
+      "prerequisite": "力量4，肉搏3",
+      "summary": "势大力沉的近身重拳，出手时自身获得 2 点临时生命值。",
+      "essence": "通用",
+      "tags": [
+        "肉搏",
+        "近战",
+        "护盾"
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "name": "掌握震岳重拳",
+          "features": [
+            {
+              "id": "learn-iron-palm",
+              "name": "震岳重拳",
+              "ops": [
+                {
+                  "op": "grantAttack",
+                  "attackId": "iron-palm",
+                  "name": "震岳重拳",
+                  "attackType": "brawl",
+                  "attr": "strength",
+                  "skill": "brawl",
+                  "availableWhen": "motion",
+                  "rangeCells": 1,
+                  "damageType": "physical",
+                  "severity": "B",
+                  "actionCost": "standard",
+                  "targetScope": "enemy",
+                  "maxDamage": "default",
+                  "note": "沉重肉搏冲击，出手时自身获得 2 点临时生命值。",
+                  "features": [
+                    {
+                      "id": "iron-stance",
+                      "name": "霸体架势",
+                      "trigger": {
+                        "condition": "onAttack"
+                      },
+                      "ops": [
+                        {
+                          "op": "grantTempHealth",
+                          "target": "entity.self",
+                          "value": 2,
+                          "onTrigger": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 震岳重拳\n\n测试用肉搏冲击技能，演示 `severity: B` 与 `onAttack` 自身临时生命触发。",
+      "_relativePath": "skill/test-iron-palm.md"
+    },
+    {
+      "id": "skill-piercing-shot",
+      "name": "穿甲狙击",
+      "type": "skill",
+      "levelMax": 1,
+      "rank": "D",
+      "price": "D+500",
+      "prerequisite": "枪械4",
+      "summary": "12 格远程半自动穿甲射击，造成伤害时追加 1 点冲击伤害。",
+      "essence": "科幻",
+      "tags": [
+        "枪械",
+        "远程",
+        "狙击"
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "name": "掌握穿甲狙击",
+          "features": [
+            {
+              "id": "learn-piercing-shot",
+              "name": "穿甲狙击",
+              "ops": [
+                {
+                  "op": "grantAttack",
+                  "attackId": "piercing-shot",
+                  "name": "穿甲狙击",
+                  "attackType": "semi",
+                  "attr": "dexterity",
+                  "skill": "firearms",
+                  "availableWhen": "motion",
+                  "ammoDamage": 3,
+                  "rangeCells": 12,
+                  "damageType": "physical",
+                  "severity": "L",
+                  "actionCost": "standard",
+                  "targetScope": "enemy",
+                  "maxDamage": "default",
+                  "note": "12 格远程半自动狙击，造成伤害时追加 1 点冲击伤害。",
+                  "features": [
+                    {
+                      "id": "piercing-follow",
+                      "name": "贯穿震荡",
+                      "trigger": {
+                        "condition": "onDamage"
+                      },
+                      "ops": [
+                        {
+                          "op": "dealDamage",
+                          "target": "entity.target",
+                          "amount": 1,
+                          "severity": "B",
+                          "onTrigger": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 穿甲狙击\n\n测试用远程枪械技能，演示 `ammoDamage` 默认伤害上限与 `onDamage` 追伤触发。",
+      "_relativePath": "skill/test-piercing-shot.md"
+    },
+    {
+      "id": "skill-quick-dash-strike",
+      "name": "迅影突刺",
+      "type": "skill",
+      "levelMax": 1,
+      "rank": "D",
+      "price": "D+500",
+      "prerequisite": "敏捷4，白刃2",
+      "summary": "消耗移动动作发动的 2 格疾速突刺，出手时临时提升白刃检定。",
+      "essence": "通用",
+      "tags": [
+        "白刃",
+        "移动动作",
+        "突刺"
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "name": "掌握迅影突刺",
+          "features": [
+            {
+              "id": "learn-quick-dash",
+              "name": "迅影突刺",
+              "ops": [
+                {
+                  "op": "grantAttack",
+                  "attackId": "quick-dash-strike",
+                  "name": "迅影突刺",
+                  "attackType": "custom",
+                  "attr": "dexterity",
+                  "skill": "weaponry",
+                  "availableWhen": "motion",
+                  "rangeCells": 2,
+                  "damageType": "physical",
+                  "severity": "L",
+                  "actionCost": "move",
+                  "targetScope": "enemy",
+                  "maxDamage": "default",
+                  "note": "消耗移动动作的 2 格突刺，攻击时临时获得 +2 白刃内在加值。",
+                  "features": [
+                    {
+                      "id": "dash-focus",
+                      "name": "突袭专注",
+                      "trigger": {
+                        "condition": "onAttack"
+                      },
+                      "ops": [
+                        {
+                          "op": "addBonus",
+                          "target": "skill.weaponry.inner",
+                          "value": 2,
+                          "onTrigger": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 迅影突刺\n\n测试用移动动作中近距突刺技能，演示 `actionCost: move` 与攻击期临时 `addBonus`。",
+      "_relativePath": "skill/test-quick-dash-strike.md"
+    },
+    {
+      "id": "skill-rallying-pulse",
+      "name": "战地脉冲",
+      "type": "skill",
+      "levelMax": 1,
+      "rank": "D",
+      "price": "D+500",
+      "prerequisite": "沉着3，医学3",
+      "summary": "迅捷动作友军支援脉冲，恢复目标 2B+1L 生命并赋予 2 点临时生命。",
+      "essence": "科幻",
+      "tags": [
+        "支援",
+        "治疗",
+        "友军"
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "name": "掌握战地脉冲",
+          "features": [
+            {
+              "id": "learn-rallying-pulse",
+              "name": "战地脉冲",
+              "ops": [
+                {
+                  "op": "grantAttack",
+                  "attackId": "rallying-pulse",
+                  "name": "战地脉冲",
+                  "attackType": "custom",
+                  "attr": "presence",
+                  "skill": "medicine",
+                  "availableWhen": "speak",
+                  "rangeCells": 4,
+                  "damageType": "energy",
+                  "severity": "B",
+                  "actionCost": "swift",
+                  "targetScope": "ally",
+                  "maxDamage": 0,
+                  "note": "消耗迅捷动作对友军释放支援脉冲，恢复 2B+1L 生命并赋予 2 点临时生命。",
+                  "features": [
+                    {
+                      "id": "pulse-aid",
+                      "name": "急救支援",
+                      "trigger": {
+                        "condition": "onAttack"
+                      },
+                      "ops": [
+                        {
+                          "op": "restoreHealth",
+                          "target": "entity.target",
+                          "b": 2,
+                          "l": 1,
+                          "onTrigger": true
+                        },
+                        {
+                          "op": "grantTempHealth",
+                          "target": "entity.target",
+                          "value": 2,
+                          "onTrigger": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 战地脉冲\n\n测试用友军支援技能，演示 `targetScope: ally`、`actionCost: swift` 与 `maxDamage: 0` 支援效果。",
+      "_relativePath": "skill/test-rallying-pulse.md"
+    }
+  ],
+  "buffs": [
+    {
+      "id": "sampleBuff",
+      "name": "样例临时状态",
+      "type": "buff",
+      "persistence": "encounter",
+      "stackable": true,
+      "maxStacks": 3,
+      "note": "遭遇级临时 Buff 样例，战斗结束后清除；效果留空待后续编写。",
+      "features": [],
+      "prose": "# 样例临时状态\n\n演示 `resources/buff/*.md` 的遭遇级（`encounter`）模块化 Buff 模板。`features` 现留空，后续可按与资源同构的 `features[].{ id, name, trigger?, ops[] }` 填写具体 Effect-op 效果。",
+      "_relativePath": "sample/sampleBuff.md"
+    },
+    {
+      "id": "sampleSemiPermanentBuff",
+      "name": "样例半永久状态",
+      "type": "buff",
+      "persistence": "semi_permanent",
+      "stackable": true,
+      "maxStacks": null,
+      "note": "半永久 Buff 样例，战斗结束后持久化写回角色卡，移除时同步清除；效果留空待后续编写。",
+      "features": [],
+      "prose": "# 样例半永久状态\n\n演示 `resources/buff/*.md` 的半永久（`semi_permanent`）模块化 Buff 模板。战斗结束时自动持久化至角色卡 `data.persistentBuffs[]`，在房间内移除或层数归零时同步更新角色卡持久化记录。`features` 现留空。",
+      "_relativePath": "sample/sampleSemiPermanentBuff.md"
+    }
+  ],
+  "samples": [
+    {
+      "type": "bloodline",
+      "filename": "sampleBloodline.md",
+      "relativePath": "sample/sampleBloodline.md",
+      "template": {
+        "id": "sampleBloodline",
+        "name": "样例血统",
+        "type": "bloodline",
+        "levelMax": 5,
+        "levels": [
+          {
+            "level": 1,
+            "name": "初醒之血",
+            "features": [
+              {
+                "id": "sample-bloodline-strong-blood",
+                "name": "强健血脉",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.strength.poolBonus.inner",
+                    "value": 2
+                  },
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.stamina.poolBonus.inner",
+                    "value": 2
+                  }
+                ]
+              },
+              {
+                "id": "sample-bloodline-hunter-instinct",
+                "name": "猎手本能",
+                "ops": [
+                  {
+                    "op": "grantAttack",
+                    "attackId": "sample-attack1",
+                    "name": "样例攻击1",
+                    "attackType": "custom",
+                    "attr": "strength",
+                    "skill": "brawl",
+                    "availableWhen": "conditionName",
+                    "rangeCells": 1,
+                    "damageType": "physical",
+                    "severity": "L",
+                    "actionCost": "standard",
+                    "maxDamage": "default",
+                    "note": "样例攻击说明",
+                    "features": [
+                      {
+                        "id": "sample-attack1-bonus",
+                        "name": "样例攻击临时加成",
+                        "trigger": {
+                          "condition": "onAttack"
+                        },
+                        "ops": [
+                          {
+                            "op": "addBonus",
+                            "target": "skill.brawl.inner",
+                            "value": 1,
+                            "onTrigger": true
+                          }
+                        ]
+                      },
+                      {
+                        "id": "sample-attack1-effect",
+                        "name": "样例攻击命中效果",
+                        "trigger": {
+                          "condition": "onHit"
+                        },
+                        "ops": [
+                          {
+                            "op": "addBuff",
+                            "target": "entity.target",
+                            "buffId": "sampleBuff",
+                            "name": "样例状态",
+                            "value": 1,
+                            "maxStacks": 3,
+                            "onTrigger": true
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "name": "沸腾之血",
+            "features": [
+              {
+                "id": "sample-bloodline-battle-instinct",
+                "name": "战斗直觉",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.strength.checkBonus.inner",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 3,
+            "name": "辉光之血",
+            "features": [
+              {
+                "id": "sample-bloodline-blood-spell",
+                "name": "血脉法术",
+                "ops": [
+                  {
+                    "op": "grantSpell",
+                    "spellId": "sample-spell1",
+                    "name": "样例法术1",
+                    "spellType": "塑能",
+                    "availableWhen": "speak/motion",
+                    "potency": 3,
+                    "cost": 1,
+                    "maxDamage": "default",
+                    "note": "样例法术说明"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 4,
+            "name": "不朽之血",
+            "features": [
+              {
+                "id": "sample-bloodline-blood-spring",
+                "name": "血脉泉眼",
+                "ops": [
+                  {
+                    "op": "grantEnergyPool",
+                    "energyPoolId": "sample-pool",
+                    "energyPool": {
+                      "name": "样例能量池",
+                      "attr1": "intelligence",
+                      "attr2": "perception",
+                      "recovery": "长休回满；短休时的恢复方式由资源说明决定"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 5,
+            "name": "始祖之血",
+            "features": [
+              {
+                "id": "sample-bloodline-primordial-body",
+                "name": "原初体质",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.strength.poolBonus.inner",
+                    "value": 2
+                  },
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.stamina.poolBonus.inner",
+                    "value": 2
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "prose": "# 样例血统\n\n本文件是血统资源的标准五层模板，对应 D / C / B / A / S 五个等级，仅供编写格式参考，不具备实际游戏数值意义。\n\n> `levels[].name` 表示这一级血统的名称（如“初醒之血”），不是特性名称；`features[].name` 才是这一级包含的具体特性（如“强健血脉”）。\n\n## D 级 · 初醒之血\n\n- 特性「强健血脉」：`addBonus` 提升力量与耐力的属性值，使用 `poolBonus.inner`。\n- 特性「猎手本能」：`grantAttack` 注册一条带内嵌特性的样例攻击。\n\n## C 级 · 沸腾之血\n\n- 特性「战斗直觉」：`addBonus` 提升检定值，使用 `checkBonus.inner`。\n\n## B 级 · 辉光之血\n\n- 特性「血脉法术」：`grantSpell` 注册一条样例法术行。\n\n## A 级 · 不朽之血\n\n- 特性「血脉泉眼」：`grantEnergyPool` 注册一条样例能量池行；恢复方式目前是说明文本。\n\n## S 级 · 始祖之血\n\n- 特性「原初体质」：继续通过 `addBonus` 提升属性值。\n\n> 实际资源只需要填写已存在的等级；本文件展示的是 `levelMax: 5` 时的完整五层结构。"
+      }
+    },
+    {
+      "type": "buff",
+      "filename": "sampleBuff.md",
+      "relativePath": "sample/sampleBuff.md",
+      "template": {
+        "id": "sampleBuff",
+        "name": "样例临时状态",
+        "type": "buff",
+        "persistence": "encounter",
+        "stackable": true,
+        "maxStacks": 3,
+        "note": "遭遇级临时 Buff 样例，战斗结束后清除；效果留空待后续编写。",
+        "features": [],
+        "prose": "# 样例临时状态\n\n演示 `resources/buff/*.md` 的遭遇级（`encounter`）模块化 Buff 模板。`features` 现留空，后续可按与资源同构的 `features[].{ id, name, trigger?, ops[] }` 填写具体 Effect-op 效果。"
+      }
+    },
+    {
+      "type": "cultivation",
+      "filename": "sampleCultivation.md",
+      "relativePath": "sample/sampleCultivation.md",
+      "template": {
+        "id": "sampleCultivation",
+        "name": "样例修炼",
+        "type": "cultivation",
+        "levelMax": 9,
+        "levels": [
+          {
+            "level": 1,
+            "name": "引气入体",
+            "features": [
+              {
+                "id": "sample-cultivation-feature1",
+                "name": "灵气感知",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.resolve.poolBonus.inner",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "name": "筑基固本",
+            "features": [
+              {
+                "id": "sample-cultivation-feature2",
+                "name": "经脉拓宽",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.resolve.checkBonus.inner",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 3,
+            "name": "灵气化罡",
+            "features": [
+              {
+                "id": "sample-cultivation-feature3",
+                "name": "罡气护体",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.stamina.poolBonus.inner",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 4,
+            "name": "神识初成",
+            "features": [
+              {
+                "id": "sample-cultivation-feature4",
+                "name": "神识外放",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.perception.checkBonus.inner",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 5,
+            "name": "金丹凝聚",
+            "features": [
+              {
+                "id": "sample-cultivation-feature5",
+                "name": "丹火淬体",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.resolve.poolBonus.inner",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 6,
+            "name": "元婴出窍",
+            "features": [
+              {
+                "id": "sample-cultivation-feature6",
+                "name": "元神显化",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.resolve.checkBonus.inner",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 7,
+            "name": "化神合道",
+            "features": [
+              {
+                "id": "sample-cultivation-feature7",
+                "name": "法则感悟",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.stamina.poolBonus.inner",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 8,
+            "name": "炼虚返真",
+            "features": [
+              {
+                "id": "sample-cultivation-feature8",
+                "name": "虚空穿行",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.perception.checkBonus.inner",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 9,
+            "name": "大乘圆满",
+            "features": [
+              {
+                "id": "sample-cultivation-feature9",
+                "name": "大道归一",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.resolve.poolBonus.inner",
+                    "value": 2
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "prose": "# 样例修炼\n\n修炼资源模板。当前配置中修炼 `levelMax` 最大为 9，因此示例给出 1–9 层完整结构：等级名依次为「引气入体 / 筑基固本 / 灵气化罡 / 神识初成 / 金丹凝聚 / 元婴出窍 / 化神合道 / 炼虚返真 / 大乘圆满」，每层再分别列出特性及其效果单元。\n\n> 本文件只作格式模板，数值与境界名称没有实际游戏意义。"
+      }
+    },
+    {
+      "type": "item",
+      "filename": "sampleItem.md",
+      "relativePath": "sample/sampleItem.md",
+      "template": {
+        "id": "sampleItem",
+        "name": "样例物品",
+        "type": "item",
+        "levelMax": 1,
+        "itemKind": "equipment",
+        "levels": [
+          {
+            "level": 1,
+            "name": "制式装备",
+            "features": [
+              {
+                "id": "sample-item-feature1",
+                "name": "精工打造",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.strength.checkBonus.gear",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "prose": "# 样例物品\n\n物品资源模板，当前只有 1 级，等级名为「制式装备」，特性为「精工打造」，并且必须填写 `itemKind`：\n\n- `equipment`：装备类，本模板采用此值；\n- `consumable`：消耗品类，可改用 `restoreHealth`、`grantTempHealth`、`dealDamage` 等运行期 op。\n\n本模板的示例 op 演示装备带来的器械加值。数值与效果没有实际游戏意义。"
+      }
+    },
+    {
+      "type": "modification",
+      "filename": "sampleModification.md",
+      "relativePath": "sample/sampleModification.md",
+      "template": {
+        "id": "sampleModification",
+        "name": "样例改造",
+        "type": "modification",
+        "levelMax": 5,
+        "levels": [
+          {
+            "level": 1,
+            "name": "初次改造",
+            "features": [
+              {
+                "id": "sample-modification-feature1",
+                "name": "强化骨骼",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.stamina.poolBonus.inner",
+                    "value": 2
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "name": "神经适配",
+            "features": [
+              {
+                "id": "sample-modification-feature2",
+                "name": "反射增幅",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.dexterity.checkBonus.inner",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 3,
+            "name": "武装模块",
+            "features": [
+              {
+                "id": "sample-modification-feature3",
+                "name": "内置武装",
+                "ops": [
+                  {
+                    "op": "grantAttack",
+                    "attackId": "sample-mod-attack",
+                    "name": "样例改造攻击",
+                    "attackType": "custom",
+                    "attr": "strength",
+                    "skill": "brawl",
+                    "availableWhen": "conditionName",
+                    "rangeCells": 1,
+                    "damageType": "physical",
+                    "severity": "L",
+                    "actionCost": "standard",
+                    "maxDamage": "default",
+                    "note": "样例改造结构行"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 4,
+            "name": "核心扩容",
+            "features": [
+              {
+                "id": "sample-modification-feature4",
+                "name": "超频回路",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attack.brawl.extraSuccessBonus.extraInner",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 5,
+            "name": "完全体",
+            "features": [
+              {
+                "id": "sample-modification-feature5",
+                "name": "双重核心",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.stamina.poolBonus.inner",
+                    "value": 2
+                  },
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.resolve.poolBonus.inner",
+                    "value": 2
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "prose": "# 样例改造\n\n改造资源模板，结构仿照样例血统：通过 `levels` 描述每个等级解锁的 `features`，每个特性用 `ops` 表示可复用效果单元。\n\n- 第 1–5 层依次为「初次改造 / 神经适配 / 武装模块 / 核心扩容 / 完全体」，对应样例 D/C/B/A/S 等级；每层的 `name` 是等级名，下面的 `features[].name` 才是特性名。\n- 属性提升使用 `addBonus` 的 `attribute.<id>.poolBonus.inner`。\n- `grantAttack` 会在计算时生成带命名空间 id 的结构行。\n- 本文件只作格式模板，数值与效果没有实际游戏意义。"
+      }
+    },
+    {
+      "type": "school",
+      "filename": "sampleSchool.md",
+      "relativePath": "sample/sampleSchool.md",
+      "template": {
+        "id": "sampleSchool",
+        "name": "样例流派",
+        "type": "school",
+        "levelMax": 5,
+        "levels": [
+          {
+            "level": 1,
+            "name": "拜师入门",
+            "features": [
+              {
+                "id": "sample-school-feature1",
+                "name": "身法根基",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.dexterity.checkBonus.inner",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "name": "初试锋芒",
+            "features": [
+              {
+                "id": "sample-school-feature2",
+                "name": "兵刃专精",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attack.whiteblade.bonuses.other",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 3,
+            "name": "独当一面",
+            "features": [
+              {
+                "id": "sample-school-feature3",
+                "name": "流派招式",
+                "ops": [
+                  {
+                    "op": "grantAttack",
+                    "attackId": "sample-school-attack",
+                    "name": "样例流派招式",
+                    "attackType": "whiteblade",
+                    "attr": "dexterity",
+                    "skill": "weaponry",
+                    "availableWhen": "motion",
+                    "rangeCells": 1,
+                    "damageType": "physical",
+                    "severity": "L",
+                    "actionCost": "standard",
+                    "maxDamage": "default",
+                    "note": "样例流派结构行"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 4,
+            "name": "登堂入室",
+            "features": [
+              {
+                "id": "sample-school-feature4",
+                "name": "战意凝聚",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "skill.weaponry.other",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "level": 5,
+            "name": "一代宗师",
+            "features": [
+              {
+                "id": "sample-school-feature5",
+                "name": "宗师风范",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.dexterity.checkBonus.inner",
+                    "value": 2
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "prose": "# 样例流派\n\n流派资源模板，结构仿照样例血统。`school` 对应资源大类中的流派，等级上限为 5；第 1–5 层的等级名为「拜师入门 / 初试锋芒 / 独当一面 / 登堂入室 / 一代宗师」，特性的名称与等级名分开填写。\n\n> 本文件只作格式模板，数值与效果没有实际游戏意义。"
+      }
+    },
+    {
+      "type": "buff",
+      "filename": "sampleSemiPermanentBuff.md",
+      "relativePath": "sample/sampleSemiPermanentBuff.md",
+      "template": {
+        "id": "sampleSemiPermanentBuff",
+        "name": "样例半永久状态",
+        "type": "buff",
+        "persistence": "semi_permanent",
+        "stackable": true,
+        "maxStacks": null,
+        "note": "半永久 Buff 样例，战斗结束后持久化写回角色卡，移除时同步清除；效果留空待后续编写。",
+        "features": [],
+        "prose": "# 样例半永久状态\n\n演示 `resources/buff/*.md` 的半永久（`semi_permanent`）模块化 Buff 模板。战斗结束时自动持久化至角色卡 `data.persistentBuffs[]`，在房间内移除或层数归零时同步更新角色卡持久化记录。`features` 现留空。"
+      }
+    },
+    {
+      "type": "skill",
+      "filename": "sampleSkill.md",
+      "relativePath": "sample/sampleSkill.md",
+      "template": {
+        "id": "sampleSkill",
+        "name": "样例技能",
+        "type": "skill",
+        "levelMax": 1,
+        "levels": [
+          {
+            "level": 1,
+            "name": "基础掌握",
+            "features": [
+              {
+                "id": "sample-skill-feature1",
+                "name": "熟练技艺",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "skill.academics.inner",
+                    "value": 1
+                  },
+                  {
+                    "op": "grantSpell",
+                    "spellId": "sample-skill-spell",
+                    "name": "样例技能法术",
+                    "spellType": "通用",
+                    "availableWhen": "motion",
+                    "potency": 1,
+                    "cost": 0,
+                    "maxDamage": "default",
+                    "note": "样例技能带来的结构法术"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "prose": "# 样例技能\n\n技能资源模板，当前只有 1 级，等级名为「基础掌握」，该等级包含特性「熟练技艺」。`ops` 可组合数值加值、`grantAttack`、`grantSpell` 等效果单元，本例展示 `addBonus` 与 `grantSpell`。\n\n> 本文件只作格式模板，数值与效果没有实际游戏意义。"
+      }
+    },
+    {
+      "type": "title",
+      "filename": "sampleTitle.md",
+      "relativePath": "sample/sampleTitle.md",
+      "template": {
+        "id": "sampleTitle",
+        "name": "样例称号",
+        "type": "title",
+        "levelMax": 1,
+        "levels": [
+          {
+            "level": 1,
+            "name": "荣耀加身",
+            "features": [
+              {
+                "id": "sample-title-feature1",
+                "name": "声望加成",
+                "ops": [
+                  {
+                    "op": "addBonus",
+                    "target": "attribute.presence.checkBonus.inner",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "prose": "# 样例称号\n\n称号资源模板。称号当前只有 1 级，使用 `levelMax: 1`；等级名为「荣耀加身」，仅包含特性「声望加成」。特性与 op 的结构和血统一致。\n\n> 本文件只作格式模板，数值与效果没有实际游戏意义。"
+      }
+    }
+  ]
+}

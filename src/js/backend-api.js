@@ -77,6 +77,17 @@ export function setAuthToken(token) {
   storageSet(TOKEN_KEY, authToken || null);
 }
 
+let customTransport = null;
+
+/** 注入自定义请求传输层（用于 display 分支纯前端模拟后端）。 */
+export function setApiTransport(transport) {
+  customTransport = typeof transport === 'function' ? transport : null;
+}
+
+export function getApiTransport() {
+  return customTransport;
+}
+
 export class ApiError extends Error {
   constructor(message, { status = 0, code = 'HTTP_ERROR', details = null } = {}) {
     super(message);
@@ -133,6 +144,18 @@ export async function apiFetch(path, options = {}) {
   const headers = { ...extraHeaders };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (auth && authToken) headers.Authorization = `Bearer ${authToken}`;
+
+  if (customTransport) {
+    try {
+      return await customTransport(path, { method, body, auth, responseType, headers, signal });
+    } catch (e) {
+      if (e instanceof ApiError) {
+        if (e.status === 401 && auth) emitUnauthorized(e);
+        throw e;
+      }
+      throw new ApiError(e?.message || '本地模拟后端执行失败', { status: 500, code: 'INTERNAL_ERROR' });
+    }
+  }
 
   let response;
   try {

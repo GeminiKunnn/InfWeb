@@ -1,7 +1,8 @@
 <script setup>
 import { ref } from 'vue';
-import { LOCAL_AUTH_BYPASS, backend, login, logout, register, updateApiBase } from '../js/room-store.js';
+import { LOCAL_AUTH_BYPASS, backend, loadRooms, login, logout, register, updateApiBase } from '../js/room-store.js';
 import { friendlyError } from '../js/room-utils.js';
+import { resetMockState } from '../mock-backend/index.js';
 
 const emit = defineEmits(['authenticated']);
 
@@ -61,6 +62,11 @@ function saveBase() {
 function signOut() {
   logout();
 }
+
+async function resetDemo() {
+  resetMockState();
+  await loadRooms();
+}
 </script>
 
 <template>
@@ -76,7 +82,9 @@ function signOut() {
       <span v-else class="adv-badge">未登录</span>
     </div>
 
-    <p v-if="LOCAL_AUTH_BYPASS" class="adv-alert adv-alert-info">临时模式：登录验证不走后端，直接认定为登录成功；将自动用本地开发账号连接默认后端。</p>
+    <p class="adv-alert adv-alert-info">
+      纯前端演示模式（display 分支）：已内置本地模拟后端与示例房间 / 资源数据，无需启动后端即可体验，所有改动仅保存在当前浏览器。
+    </p>
     <p v-if="backend.notice" class="adv-alert adv-alert-info">{{ backend.notice }}</p>
 
     <template v-if="!backend.token || !backend.user">
@@ -128,7 +136,10 @@ function signOut() {
 
     <div v-else class="adv-account-session">
       <span>当前用户：<b>{{ backend.user.username }}</b>（用户 ID {{ backend.user.id }}）</span>
-      <button type="button" class="adv-btn ghost small" @click="signOut">退出登录</button>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" class="adv-btn ghost small" @click="resetDemo">重置演示数据</button>
+        <button type="button" class="adv-btn ghost small" @click="signOut">退出登录</button>
+      </div>
     </div>
 
     <details class="adv-backend-settings">

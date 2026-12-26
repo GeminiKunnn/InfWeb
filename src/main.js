@@ -5,8 +5,13 @@ import './css/realm.css';
 import './css/rooms.css';
 import { api } from './js/store.js';
 import { setCharacter } from './js/state.js';
+import { setApiTransport } from './js/backend-api.js';
+import { mockApiTransport } from './mock-backend/index.js';
 import { useApp } from './composables/useApp';
 import { useTheme } from './composables/useTheme';
+
+// 纯前端展示分支（display）：启用本地模拟后端，零网络依赖即可完整体验所有页面。
+setApiTransport(mockApiTransport);
 
 // 尽早应用主题（在挂载前写 <html data-theme>，避免首屏闪烁）。
 useTheme().initTheme();
