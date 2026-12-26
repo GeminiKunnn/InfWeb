@@ -5,6 +5,7 @@ import {
   buildAddBonusTarget,
   createEmptyFeature,
   createEmptyOp,
+  normalizeTriggerList,
 } from '../js/resource-author.js';
 
 defineOptions({ name: 'ResourceOpEditor' });
@@ -28,6 +29,13 @@ const availableOps = computed(() => {
 const currentOpMeta = computed(() => (
   availableOps.value.find((item) => item.op === props.op.op) || null
 ));
+
+const triggerOptions = computed(() => normalizeTriggerList(props.schema));
+
+function triggerDescription(conditionId) {
+  const found = triggerOptions.value.find((item) => item.id === conditionId);
+  return found?.description || '';
+}
 
 // addBonus Target 快捷构造器状态
 const targetHelper = reactive({
@@ -358,18 +366,22 @@ function removeNestedOp(feature, idx) {
               <input v-model="nf.name" class="adv-input" type="text" />
             </label>
             <label class="adv-field">
-              <span>触发时机</span>
+              <span>触发时机 (triggerList)</span>
               <div style="display:flex;gap:6px;align-items:center;">
                 <input v-model="nf.hasTrigger" type="checkbox" />
-                <input
+                <select
                   v-model="nf.triggerCondition"
                   class="adv-input"
-                  type="text"
-                  list="editor-triggers"
                   :disabled="!nf.hasTrigger"
-                  placeholder="onHit"
-                />
+                >
+                  <option v-for="tr in triggerOptions" :key="tr.id" :value="tr.id">
+                    {{ tr.label }}
+                  </option>
+                </select>
               </div>
+              <small v-if="nf.hasTrigger && triggerDescription(nf.triggerCondition)" class="adv-hint">
+                {{ triggerDescription(nf.triggerCondition) }}
+              </small>
             </label>
             <div class="adv-field adv-field-end" style="display:flex;gap:6px;flex-direction:row;">
               <button type="button" class="adv-btn ghost small" @click="addNestedOp(nf)">+ Effect</button>
@@ -495,18 +507,22 @@ function removeNestedOp(feature, idx) {
               <input v-model="nf.name" class="adv-input" type="text" />
             </label>
             <label class="adv-field">
-              <span>触发时机</span>
+              <span>触发时机 (triggerList)</span>
               <div style="display:flex;gap:6px;align-items:center;">
                 <input v-model="nf.hasTrigger" type="checkbox" />
-                <input
+                <select
                   v-model="nf.triggerCondition"
                   class="adv-input"
-                  type="text"
-                  list="editor-triggers"
                   :disabled="!nf.hasTrigger"
-                  placeholder="onHit"
-                />
+                >
+                  <option v-for="tr in triggerOptions" :key="tr.id" :value="tr.id">
+                    {{ tr.label }}
+                  </option>
+                </select>
               </div>
+              <small v-if="nf.hasTrigger && triggerDescription(nf.triggerCondition)" class="adv-hint">
+                {{ triggerDescription(nf.triggerCondition) }}
+              </small>
             </label>
             <div class="adv-field adv-field-end" style="display:flex;gap:6px;flex-direction:row;">
               <button type="button" class="adv-btn ghost small" @click="addNestedOp(nf)">+ Effect</button>

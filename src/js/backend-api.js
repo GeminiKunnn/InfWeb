@@ -200,6 +200,8 @@ export const api = {
 
   resources: {
     schema: () => apiFetch('/api/resources/schema', { auth: false }),
+    template: (type) => apiFetch(`/api/resources/template/${enc(type)}`, { auth: false }),
+    getSample: (filename) => apiFetch(`/api/resources/sample/${enc(filename)}`, { auth: false }),
     author: (body) => apiFetch('/api/resources/author', { method: 'POST', body, auth: false }),
     list: (etag) => apiFetch('/api/resources', {
       auth: false,

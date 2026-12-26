@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildAddBonusTarget,
+  buildCanonicalFilename,
   buildFrontMatterObject,
   compileResourceMarkdown,
   createEmptyDraft,
   createEmptyFeature,
   createEmptyOp,
   draftFromResourceDefinition,
+  normalizeTriggerList,
 } from '../src/js/resource-author.js';
 
 describe('资源编写器纯逻辑 (resource-author.js)', () => {
@@ -104,5 +106,20 @@ describe('资源编写器纯逻辑 (resource-author.js)', () => {
     draft.price = '500';
     const md = compileResourceMarkdown(draft);
     expect(md).toContain('price: "500"');
+  });
+
+  it('严格按 ResourceType-resourceid.md 生成规范文件名并解析后端 triggerList', () => {
+    expect(buildCanonicalFilename('bloodline', 'samplebloodline')).toBe('bloodline-samplebloodline.md');
+    expect(buildCanonicalFilename('bloodline', 'bloodline-foo')).toBe('bloodline-bloodline-foo.md');
+    expect(buildCanonicalFilename('skill', '')).toBe('skill-<id>.md');
+
+    const normalized = normalizeTriggerList({
+      triggerList: [{ id: 'onHit', label: '攻击命中时 (onHit)', description: '命中后触发', scopes: ['attack'] }],
+    });
+    expect(normalized).toHaveLength(1);
+    expect(normalized[0].id).toBe('onHit');
+
+    const fallback = normalizeTriggerList({ triggers: ['onAttack', 'onTurnStart'] });
+    expect(fallback.map((t) => t.id)).toEqual(['onAttack', 'onTurnStart']);
   });
 });

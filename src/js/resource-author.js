@@ -25,6 +25,28 @@ export function defaultLevelMaxForType(type) {
   return LEVEL_MAX_BY_TYPE[type] || 1;
 }
 
+/**
+ * 规范保存文件名：<ResourceType>-<resourceId>.md（不做前缀去重，直接按规范拼接）。
+ */
+export function buildCanonicalFilename(type, id) {
+  const safeType = cleanText(type) || 'resource';
+  const safeId = cleanText(id) || '<id>';
+  return `${safeType}-${safeId}.md`;
+}
+
+export function normalizeTriggerList(schema) {
+  if (Array.isArray(schema?.triggerList) && schema.triggerList.length) {
+    return schema.triggerList;
+  }
+  const fallbackNames = Array.isArray(schema?.triggers) ? schema.triggers : [];
+  return fallbackNames.map((id) => ({
+    id,
+    label: id,
+    description: '',
+    scopes: [],
+  }));
+}
+
 export function createEmptyOp(opName = 'addBonus') {
   const base = {
     _key: nextKey('op'),

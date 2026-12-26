@@ -1,11 +1,14 @@
 <script setup>
-// 编写资源（开发工具页）：从后端动态拉取 opList 与枚举字典，模块化构建 Level → Feature → Effect(Op)，
-// 搭配 Markdown 正文编辑与实时预览，一键拼装为 YAML + Markdown 并保存到后端 resources/<type>/ 目录。
-import { computed, onMounted, ref } from 'vue';
+// 编写资源（开发工具页）：从后端动态拉取 opList、triggerList 与枚举字典，
+// 支持双下拉载入已有资源、点击「新建资源」选择大类自动载入 sample{ResourceType}.md 模板、
+// 模块化构建 Level → Feature → Effect(Op) + Markdown 正文，底部确认后发送结构化数据由后端规范拼接落盘。
+import { computed, onMounted, ref, watch } from 'vue';
 import { api } from '../js/backend-api.js';
 import { renderMarkdownHtml } from '../js/rules.js';
 import { friendlyError } from '../js/room-utils.js';
 import {
+  buildCanonicalFilename,
+  buildFrontMatterObject,
   compileResourceMarkdown,
   createEmptyDraft,
   createEmptyFeature,
@@ -13,6 +16,7 @@ import {
   createEmptyOp,
   defaultLevelMaxForType,
   draftFromResourceDefinition,
+  normalizeTriggerList,
 } from '../js/resource-author.js';
 import ResourceOpEditor from '../components/ResourceOpEditor.vue';
 
@@ -56,6 +60,13 @@ const FALLBACK_SCHEMA = {
   actionCosts: ['standard', 'move', 'swift', 'reaction', 'free'],
   targetScopes: ['any', 'enemy', 'ally', 'self'],
   triggers: ['onAttack', 'onHit', 'onDamage', 'onDamaged', 'onTurnStart'],
+  triggerList: [
+    { id: 'onAttack', label: '攻击发起时 (onAttack)', description: '发起攻击掷骰时生效（如临时攻击加值）', scopes: ['attack'] },
+    { id: 'onHit', label: '攻击命中时 (onHit)', description: '攻击命中目标后触发（如附加状态、回复或伤害）', scopes: ['attack'] },
+    { id: 'onDamage', label: '造成伤害时 (onDamage)', description: '攻击对目标造成有效伤害后触发', scopes: ['attack'] },
+    { id: 'onDamaged', label: '受到伤害时 (onDamaged)', description: '角色受到伤害后触发的被动或状态效果', scopes: ['passive', 'buff'] },
+    { id: 'onTurnStart', label: '回合开始时 (onTurnStart)', description: '轮到该角色回合开始时触发的被动或状态效果', scopes: ['passive', 'buff'] },
+  ],
   opTargets: ['entity.target', 'entity.self'],
   slots: {
     poolBonus: ['inner', 'practice'],
@@ -77,6 +88,7 @@ const FALLBACK_SCHEMA = {
   ],
   buffs: [],
   existingResources: [],
+  sampleTemplates: [],
 };
 
 const schema = ref(FALLBACK_SCHEMA);
@@ -85,23 +97,90 @@ const schemaError = ref('');
 
 const draft = ref(createEmptyDraft('bloodline'));
 const overwrite = ref(false);
-const loadTarget = ref('');
+// 'resource' = 常规写入 resources/<type>/<type>-<id>.md；'sample' = 覆盖保存回 resources/sample/<filename>
+const editTargetMode = ref('resource');
+const sampleFilename = ref('');
+
+// 双下拉载入状态：下拉 1 = 资源大类（含独立的 sample 模板项），下拉 2 = 该大类目录下的资源
+const loadCategory = ref('bloodline');
+const loadResourceId = ref('');
+const loadingExisting = ref(false);
+
+// 新建资源选择大类弹窗
+const newModalOpen = ref(false);
+const loadingTemplate = ref(false);
+
+// 底部发送前二次确认弹窗
+const confirmModalOpen = ref(false);
+
 const proseTab = ref('split'); // 'edit' | 'split' | 'preview'
 const saving = ref(false);
 const saveError = ref('');
 const saveNotice = ref('');
 const copiedNotice = ref('');
 
+const triggerOptions = computed(() => normalizeTriggerList(schema.value));
+
+function triggerDescription(conditionId) {
+  const found = triggerOptions.value.find((item) => item.id === conditionId);
+  return found?.description || '';
+}
+
 const maxLevelCap = computed(() => {
   const found = (schema.value.resourceTypes || []).find((t) => t.value === draft.value.type);
   return found ? found.levelMax : defaultLevelMaxForType(draft.value.type);
 });
 
-const targetRelativePath = computed(() => {
-  const rawName = (draft.value.filename || '').trim() || (draft.value.id || '').trim() || '<id>';
-  const fname = rawName.endsWith('.md') ? rawName : `${rawName}.md`;
-  return `resources/${draft.value.type}/${fname}`;
+const currentTypeLabel = computed(() => {
+  const found = (schema.value.resourceTypes || []).find((t) => t.value === draft.value.type);
+  return found ? `${found.label} (${found.value})` : draft.value.type;
 });
+
+const canonicalFilename = computed(() => buildCanonicalFilename(draft.value.type, draft.value.id));
+
+const targetRelativePath = computed(() => {
+  if (editTargetMode.value === 'sample' && sampleFilename.value) {
+    return `resources/sample/${sampleFilename.value}`;
+  }
+  return `resources/${draft.value.type}/${canonicalFilename.value}`;
+});
+
+const sampleTemplatesList = computed(() => (
+  Array.isArray(schema.value.sampleTemplates) ? schema.value.sampleTemplates : []
+));
+
+const resourcesByCategory = computed(() => {
+  const map = new Map();
+  for (const t of (schema.value.resourceTypes || [])) {
+    map.set(t.value, []);
+  }
+  for (const r of (schema.value.existingResources || [])) {
+    // 防御性过滤：只收录所属大类目录内的资源，排除 sample/ 目录
+    if (String(r.relativePath || '').replace(/\\/g, '/').startsWith('sample/')) continue;
+    if (!map.has(r.type)) map.set(r.type, []);
+    map.get(r.type).push(r);
+  }
+  return map;
+});
+
+const filteredLoadResources = computed(() => {
+  if (loadCategory.value === 'sample') {
+    return sampleTemplatesList.value.map((s) => ({
+      value: s.filename,
+      label: `${s.filename} · ${s.name} (${s.type})`,
+    }));
+  }
+  return (resourcesByCategory.value.get(loadCategory.value) || []).map((r) => ({
+    value: r.id,
+    label: `${r.name} (${r.id})`,
+  }));
+});
+
+watch(filteredLoadResources, (list) => {
+  if (!list.some((item) => item.value === loadResourceId.value)) {
+    loadResourceId.value = list.length ? list[0].value : '';
+  }
+}, { immediate: true });
 
 const compiledMarkdown = computed(() => compileResourceMarkdown(draft.value));
 const renderedProseHtml = computed(() => renderMarkdownHtml(draft.value.prose || ''));
@@ -137,35 +216,77 @@ function onTypeChange() {
   }
 }
 
-function resetDraft() {
-  draft.value = createEmptyDraft(draft.value.type || 'skill');
-  overwrite.value = false;
+function openNewResourceModal() {
   saveError.value = '';
-  saveNotice.value = '';
+  newModalOpen.value = true;
 }
 
-async function loadExisting() {
-  if (!loadTarget.value) return;
-  const [type, id] = loadTarget.value.split(':');
-  if (!id) return;
+async function createFromTemplate(type) {
+  loadingTemplate.value = true;
   saveError.value = '';
   saveNotice.value = '';
   try {
+    const res = await api.resources.template(type);
+    if (res && res.template) {
+      draft.value = draftFromResourceDefinition(res.template);
+      editTargetMode.value = 'resource';
+      sampleFilename.value = '';
+      overwrite.value = false;
+      newModalOpen.value = false;
+      saveNotice.value = `已按模板 ${res.relativePath} 新建「${type}」草稿，请修改资源 id、名称与具体内容后再保存。`;
+      return;
+    }
+    throw new Error('后端未返回模板内容');
+  } catch (e) {
+    // 兜底：若后端未启动或无模板，创建空白草稿并提示错误
+    draft.value = createEmptyDraft(type);
+    editTargetMode.value = 'resource';
+    sampleFilename.value = '';
+    overwrite.value = false;
+    newModalOpen.value = false;
+    saveError.value = `读取模板 sample${type[0].toUpperCase()}${type.slice(1)}.md 失败（已回退为空白草稿）：${friendlyError(e)}`;
+  } finally {
+    loadingTemplate.value = false;
+  }
+}
+
+async function loadExisting() {
+  if (!loadCategory.value || !loadResourceId.value) return;
+  saveError.value = '';
+  saveNotice.value = '';
+  loadingExisting.value = true;
+  try {
+    if (loadCategory.value === 'sample') {
+      const res = await api.resources.getSample(loadResourceId.value);
+      if (res && res.template) {
+        draft.value = draftFromResourceDefinition(res.template);
+        editTargetMode.value = 'sample';
+        sampleFilename.value = res.filename;
+        overwrite.value = true;
+        saveNotice.value = `已载入模板 ${res.relativePath}（编辑模板模式），保存时将覆盖写回 resources/sample/${res.filename}。`;
+      }
+      return;
+    }
+
     let def;
-    if (type === 'buff') {
-      const res = await api.resources.getBuff(id);
+    if (loadCategory.value === 'buff') {
+      const res = await api.resources.getBuff(loadResourceId.value);
       def = res && res.buff;
     } else {
-      const res = await api.resources.get(id);
+      const res = await api.resources.get(loadResourceId.value);
       def = res && res.resource;
     }
     if (def) {
       draft.value = draftFromResourceDefinition(def);
-      overwrite.value = true;
-      saveNotice.value = `已载入 ${def.name}（${def.id}），已自动勾选「允许覆盖同名文件」。`;
+      editTargetMode.value = 'resource';
+      sampleFilename.value = '';
+      overwrite.value = false;
+      saveNotice.value = `已载入 [${def.type}] ${def.name}（${def.id}）。保存时将按规范写入 ${targetRelativePath.value}。`;
     }
   } catch (e) {
     saveError.value = `载入失败：${friendlyError(e)}`;
+  } finally {
+    loadingExisting.value = false;
   }
 }
 
@@ -251,25 +372,38 @@ async function copyCompiled() {
   }
 }
 
-async function saveToBackend() {
+function requestSaveConfirmation() {
   saveError.value = '';
   saveNotice.value = '';
   if (!draft.value.id.trim() || !draft.value.name.trim()) {
-    saveError.value = '请先填写资源 id 与名称 name。';
+    saveError.value = '请先填写资源唯一 id 与资源名称 name。';
     return;
   }
+  confirmModalOpen.value = true;
+}
+
+async function confirmSaveToBackend() {
+  confirmModalOpen.value = false;
+  saveError.value = '';
+  saveNotice.value = '';
   saving.value = true;
   try {
-    const res = await api.resources.author({
-      markdown: compiledMarkdown.value,
-      filename: draft.value.filename.trim() || undefined,
+    const definition = buildFrontMatterObject(draft.value);
+    const payload = {
+      definition,
+      prose: draft.value.prose || '',
       overwrite: overwrite.value,
-    });
-    saveNotice.value = `保存成功！已写入 resources/${res.relativePath}（资源版本 ${res.version}），资源列表已即时刷新。`;
+    };
+    if (editTargetMode.value === 'sample' && sampleFilename.value) {
+      payload.targetDir = 'sample';
+      payload.filename = sampleFilename.value;
+    }
+    const res = await api.resources.author(payload);
+    saveNotice.value = `保存成功！后端已拼接并写入 resources/${res.relativePath}（资源版本 ${res.version}），资源列表已即时刷新。`;
     await fetchSchema();
   } catch (e) {
     if (e && e.status === 409) {
-      saveError.value = `文件已存在（${e.details?.relativePath || targetRelativePath.value}）。如需覆盖请勾选「允许覆盖同名文件」后重试。`;
+      saveError.value = `文件已存在（${e.details?.relativePath || targetRelativePath.value}）。如需覆盖请勾选底部「允许覆盖同名文件」后重试。`;
     } else {
       saveError.value = friendlyError(e);
     }
@@ -285,14 +419,11 @@ onMounted(fetchSchema);
   <header class="masthead">
     <h1>编写资源</h1>
     <p class="subtitle">
-      开发期模块化资源编写器：拉取后端 <code>opList</code> 与枚举字典，逐层构建 Level → Feature → Effect(Op) 与 Markdown 正文，直接拼装为 YAML+MD 并写入后端。
+      开发期模块化资源编写器：拉取后端 <code>opList</code>、<code>triggerList</code> 与标准模板，逐层构建 Level → Feature → Effect(Op) 与 Markdown 正文，提交给后端按规范文件名拼接写入。
     </p>
   </header>
 
-  <!-- 共享 datalist -->
-  <datalist id="editor-triggers">
-    <option v-for="t in schema.triggers" :key="t" :value="t" />
-  </datalist>
+  <!-- 共享 datalist（Buff 选择建议） -->
   <datalist id="editor-buffs">
     <option v-for="b in schema.buffs" :key="b.id" :value="b.id">{{ b.name }}（{{ b.persistence }}）</option>
   </datalist>
@@ -302,48 +433,69 @@ onMounted(fetchSchema);
     <p v-if="saveError" class="adv-alert adv-alert-error">{{ saveError }}</p>
     <p v-if="saveNotice" class="adv-alert adv-alert-info">{{ saveNotice }}</p>
 
-    <!-- 顶部工具栏：载入已有 / 新建 / 文件路径 / 保存 -->
+    <!-- 顶部工作区：双下拉载入已有资源 + 右上角蓝色圆角新建资源按钮 -->
     <section class="adv-panel">
       <div class="adv-panel-head">
         <div>
-          <h2>工作区与目标文件</h2>
+          <h2>
+            工作区与目标文件
+            <span v-if="editTargetMode === 'sample'" class="adv-badge adv-badge-accent" style="margin-left:8px;">编辑模板</span>
+          </h2>
           <p class="adv-hint">
-            将写入 <code>{{ targetRelativePath }}</code>（开发工具接口 <code>POST /api/resources/author</code>，免鉴权）。
+            <template v-if="editTargetMode === 'sample'">
+              当前正在直接编辑模板文件，保存时将由后端拼接并写回 <code>{{ targetRelativePath }}</code>。
+            </template>
+            <template v-else>
+              保存时将由后端按规范拼接写入 <code>{{ targetRelativePath }}</code>（命名规则：<code>ResourceType-resourceid.md</code>）。
+            </template>
           </p>
         </div>
         <div class="adv-actions">
           <button type="button" class="adv-btn ghost small" :disabled="schemaLoading" @click="fetchSchema">
-            {{ schemaLoading ? '刷新字典中…' : '刷新后端 opList' }}
+            {{ schemaLoading ? '刷新字典中…' : '刷新后端字典' }}
           </button>
-          <button type="button" class="adv-btn ghost small" @click="resetDraft">新建空白</button>
+          <button type="button" class="adv-btn primary adv-btn-pill" @click="openNewResourceModal">
+            + 新建资源
+          </button>
         </div>
       </div>
 
       <div class="adv-form-grid three">
         <label class="adv-field">
-          <span>从已有资源载入编辑（可选）</span>
-          <div style="display:flex;gap:6px;">
-            <select v-model="loadTarget" class="adv-input">
-              <option value="">选择已有资源 / Buff…</option>
-              <option v-for="r in schema.existingResources" :key="`${r.type}:${r.id}`" :value="`${r.type}:${r.id}`">
-                [{{ r.type }}] {{ r.name }} ({{ r.id }})
-              </option>
-            </select>
-            <button type="button" class="adv-btn ghost small" :disabled="!loadTarget" @click="loadExisting">载入</button>
-          </div>
+          <span>1. 选择资源大类</span>
+          <select v-model="loadCategory" class="adv-input">
+            <option v-for="t in schema.resourceTypes" :key="t.value" :value="t.value">
+              {{ t.label }} ({{ t.value }} · {{ (resourcesByCategory.get(t.value) || []).length }})
+            </option>
+            <option value="sample">
+              模板资源 (sample · {{ sampleTemplatesList.length }})
+            </option>
+          </select>
         </label>
         <label class="adv-field">
-          <span>保存文件名（可选，默认 &lt;id&gt;.md）</span>
-          <input v-model="draft.filename" class="adv-input" type="text" placeholder="留空则使用 <id>.md" />
+          <span>2. 选择该大类下的资源</span>
+          <div style="display:flex;gap:6px;">
+            <select v-model="loadResourceId" class="adv-input" :disabled="!filteredLoadResources.length">
+              <option v-if="!filteredLoadResources.length" value="">该目录暂无文件</option>
+              <option v-for="item in filteredLoadResources" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </option>
+            </select>
+            <button
+              type="button"
+              class="adv-btn ghost small"
+              :disabled="!loadResourceId || loadingExisting"
+              @click="loadExisting"
+            >
+              {{ loadingExisting ? '载入中…' : '载入' }}
+            </button>
+          </div>
         </label>
-        <div class="adv-field adv-field-end" style="display:flex;flex-direction:row;align-items:center;gap:12px;">
-          <label class="adv-editor-check">
-            <input v-model="overwrite" type="checkbox" />
-            <span>允许覆盖同名文件</span>
-          </label>
-          <button type="button" class="adv-btn primary" :disabled="saving" @click="saveToBackend">
-            {{ saving ? '写入中…' : '发送到后端保存' }}
-          </button>
+        <div class="adv-field">
+          <span>{{ editTargetMode === 'sample' ? '模板保存路径（写回 sample 目录）' : '规范保存路径（只读，由后端拼接）' }}</span>
+          <div class="adv-editor-path-pill">
+            <code>{{ targetRelativePath }}</code>
+          </div>
         </div>
       </div>
     </section>
@@ -353,7 +505,7 @@ onMounted(fetchSchema);
       <div class="adv-panel-head">
         <div>
           <h2>1. 资源基础信息与元信息</h2>
-          <p class="adv-hint">决定所属目录（<code>type</code>）与列表/详情页展示字段。</p>
+          <p class="adv-hint">决定所属目录（<code>type</code>）、规范文件名（<code>{{ canonicalFilename }}</code>）与列表/详情页展示字段。</p>
         </div>
         <span class="adv-badge adv-badge-accent">{{ draft.type }}</span>
       </div>
@@ -369,7 +521,7 @@ onMounted(fetchSchema);
         </label>
         <label class="adv-field">
           <span>资源唯一 id *</span>
-          <input v-model="draft.id" class="adv-input" type="text" placeholder="例如 bloodline-dragon" />
+          <input v-model="draft.id" class="adv-input" type="text" placeholder="例如 samplebloodline" />
         </label>
         <label class="adv-field">
           <span>资源名称 name *</span>
@@ -526,11 +678,22 @@ onMounted(fetchSchema);
               <input v-model="feat.name" class="adv-input" type="text" />
             </label>
             <label class="adv-field">
-              <span>触发条件 trigger（可选）</span>
+              <span>触发条件 trigger（后端 triggerList）</span>
               <div style="display:flex;gap:6px;align-items:center;">
                 <input v-model="feat.hasTrigger" type="checkbox" />
-                <input v-model="feat.triggerCondition" class="adv-input" type="text" list="editor-triggers" :disabled="!feat.hasTrigger" placeholder="onTurnStart" />
+                <select
+                  v-model="feat.triggerCondition"
+                  class="adv-input"
+                  :disabled="!feat.hasTrigger"
+                >
+                  <option v-for="tr in triggerOptions" :key="tr.id" :value="tr.id">
+                    {{ tr.label }}
+                  </option>
+                </select>
               </div>
+              <small v-if="feat.hasTrigger && triggerDescription(feat.triggerCondition)" class="adv-hint">
+                {{ triggerDescription(feat.triggerCondition) }}
+              </small>
             </label>
           </div>
           <ResourceOpEditor
@@ -617,18 +780,22 @@ onMounted(fetchSchema);
                   <input v-model="feat.name" class="adv-input" type="text" placeholder="特性名" />
                 </label>
                 <label class="adv-field">
-                  <span>触发条件 trigger（可选）</span>
+                  <span>触发条件 trigger（后端 triggerList）</span>
                   <div style="display:flex;gap:6px;align-items:center;">
                     <input v-model="feat.hasTrigger" type="checkbox" />
-                    <input
+                    <select
                       v-model="feat.triggerCondition"
                       class="adv-input"
-                      type="text"
-                      list="editor-triggers"
                       :disabled="!feat.hasTrigger"
-                      placeholder="onHit / onDamaged / onTurnStart"
-                    />
+                    >
+                      <option v-for="tr in triggerOptions" :key="tr.id" :value="tr.id">
+                        {{ tr.label }}
+                      </option>
+                    </select>
                   </div>
+                  <small v-if="feat.hasTrigger && triggerDescription(feat.triggerCondition)" class="adv-hint">
+                    {{ triggerDescription(feat.triggerCondition) }}
+                  </small>
                 </label>
               </div>
 
@@ -681,22 +848,99 @@ onMounted(fetchSchema);
       </div>
     </section>
 
-    <!-- 卡片四：实时拼装出的 YAML+MD 源码与发送 -->
+    <!-- 卡片四：实时拼装预览 + 唯一发送保存入口 -->
     <section class="adv-panel">
       <div class="adv-panel-head">
         <div>
           <h2>4. 拼装结果预览（YAML + Markdown）</h2>
-          <p class="adv-hint">点击发送后将由后端严格校验 YAML front-matter 并直接写入 <code>{{ targetRelativePath }}</code>。</p>
+          <p class="adv-hint">
+            点击发送后将提交结构化数据与正文，由后端严格校验并规范拼接写入 <code>{{ targetRelativePath }}</code>。
+          </p>
         </div>
         <div class="adv-actions">
           <span v-if="copiedNotice" class="adv-hint">{{ copiedNotice }}</span>
+          <label class="adv-editor-check">
+            <input v-model="overwrite" type="checkbox" />
+            <span>允许覆盖同名文件</span>
+          </label>
           <button type="button" class="adv-btn ghost small" @click="copyCompiled">复制源码</button>
-          <button type="button" class="adv-btn primary" :disabled="saving" @click="saveToBackend">
+          <button type="button" class="adv-btn primary" :disabled="saving" @click="requestSaveConfirmation">
             {{ saving ? '写入中…' : '发送到后端保存' }}
           </button>
         </div>
       </div>
       <pre class="adv-editor-yaml-preview">{{ compiledMarkdown }}</pre>
     </section>
+  </div>
+
+  <!-- 弹窗一：新建资源选择大类（自动载入 sample{ResourceType}.md） -->
+  <div v-if="newModalOpen" class="adv-editor-modal-backdrop" @click.self="newModalOpen = false">
+    <div class="adv-editor-modal" role="dialog" aria-modal="true" aria-label="选择新建的资源大类">
+      <div class="adv-panel-head">
+        <div>
+          <h3>选择要新建的资源大类</h3>
+          <p class="adv-hint">选择后将自动读取 <code>resources/sample/sample&lt;ResourceType&gt;.md</code> 标准模板开始修改。</p>
+        </div>
+        <button type="button" class="adv-btn ghost small" :disabled="loadingTemplate" @click="newModalOpen = false">关闭</button>
+      </div>
+      <div class="adv-editor-type-grid">
+        <button
+          v-for="t in schema.resourceTypes"
+          :key="t.value"
+          type="button"
+          class="adv-editor-type-tile"
+          :disabled="loadingTemplate"
+          @click="createFromTemplate(t.value)"
+        >
+          <strong>{{ t.label }}</strong>
+          <code>{{ t.value }}</code>
+          <span class="adv-hint">模板：sample{{ t.value[0].toUpperCase() }}{{ t.value.slice(1) }}.md</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗二：发送保存前二次确认 -->
+  <div v-if="confirmModalOpen" class="adv-editor-modal-backdrop" @click.self="confirmModalOpen = false">
+    <div class="adv-editor-modal adv-editor-modal-sm" role="dialog" aria-modal="true" aria-label="确认发送到后端保存">
+      <div class="adv-panel-head">
+        <div>
+          <h3>确认发送到后端保存？</h3>
+          <p class="adv-hint">后端将校验并按规范拼接为 YAML + Markdown 文件写入磁盘。</p>
+        </div>
+      </div>
+      <dl class="adv-editor-confirm-list">
+        <div>
+          <dt>写入模式</dt>
+          <dd>{{ editTargetMode === 'sample' ? '编辑模板（写回 resources/sample/）' : '常规资源（按规范写入对应大类目录）' }}</dd>
+        </div>
+        <div>
+          <dt>资源大类</dt>
+          <dd>{{ currentTypeLabel }}</dd>
+        </div>
+        <div>
+          <dt>资源 ID</dt>
+          <dd><code>{{ draft.id.trim() }}</code></dd>
+        </div>
+        <div>
+          <dt>资源名称</dt>
+          <dd>{{ draft.name.trim() }}</dd>
+        </div>
+        <div>
+          <dt>目标文件</dt>
+          <dd><code>{{ targetRelativePath }}</code></dd>
+        </div>
+        <div>
+          <dt>覆盖策略</dt>
+          <dd>{{ overwrite ? '允许覆盖同名文件' : '仅新建（同名文件存在时拦截）' }}</dd>
+        </div>
+      </dl>
+      <div class="adv-actions" style="justify-content:flex-end;margin-top:14px;">
+        <button type="button" class="adv-btn ghost" @click="confirmModalOpen = false">取消</button>
+        <button type="button" class="adv-btn primary" :disabled="saving" @click="confirmSaveToBackend">
+          {{ saving ? '发送中…' : '确定发送' }}
+        </button>
+      </div>
+    </div>
   </div>
 </template>

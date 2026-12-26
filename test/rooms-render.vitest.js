@@ -201,8 +201,14 @@ describe('Vue SSR 渲染冒烟', () => {
 
     const editor = await render(ResourceEditorPage);
     expect(editor).toContain('编写资源');
+    expect(editor).toContain('+ 新建资源');
+    expect(editor).toContain('1. 选择资源大类');
+    expect(editor).toContain('2. 选择该大类下的资源');
+    expect(editor).toContain('模板资源 (sample');
     expect(editor).toContain('Level → Feature → Effect → Op');
-    expect(editor).toContain('发送到后端保存');
+    expect(editor).toContain('后端 triggerList');
+    // 顶部保存按钮已删除，全页仅保留底部一个「发送到后端保存」按钮
+    expect((editor.match(/发送到后端保存/g) || []).length).toBe(1);
   });
 });
 
