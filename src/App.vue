@@ -11,6 +11,8 @@ import CharacterSheetView from './pages/CharacterSheetView.vue';
 import NewCharacterView from './pages/NewCharacterView.vue';
 import RealmRooms from './pages/RealmRooms.vue';
 import RealmCombat from './pages/RealmCombat.vue';
+import ResourcesPage from './pages/ResourcesPage.vue';
+import ResourceEditorPage from './pages/ResourceEditorPage.vue';
 import EmptyPage from './pages/EmptyPage.vue';
 
 const { state, nav, enterApp, goHome, go, toggleSidebar, toggleUserMenu } = useApp();
@@ -18,7 +20,7 @@ const { state: themeState, toggleTheme } = useTheme();
 
 // 侧边栏导航分组（仅用于展示分组标题，不改变导航逻辑）
 const navGroups = [
-  { label: '内容', pages: ['changelog', 'rules', 'resources'] },
+  { label: '内容', pages: ['changelog', 'rules', 'resources', 'resource-editor'] },
   { label: '角色', pages: ['characters', 'realm', 'other'] },
 ].map((g) => ({ label: g.label, items: g.pages.map((p) => nav.find((n) => n.page === p)).filter(Boolean) }));
 
@@ -28,14 +30,12 @@ const themeToggleTitle = computed(() => (isLight.value ? '切换到深色主题'
 // 轮回之境：房间列表（普通内容区）+ 战斗界面（整屏宿主）均视为该菜单项激活
 const realmPages = ['realm', 'realm-combat'];
 const isActiveItem = (p) => (p === 'realm' ? realmPages.includes(state.page) : state.page === p);
-// 仅战斗界面使用整屏宿主布局（房间列表保留正常 padding / 滚动）
-const isRealmHost = computed(() => state.page === 'realm-combat');
-
 // 应用内页面 → 组件映射（分批迁移：sheet / new-character 复用原有渲染管线）。
 const pageComponents = {
   changelog: ChangelogPage,
   rules: RulesPage,
-  resources: EmptyPage,
+  resources: ResourcesPage,
+  'resource-editor': ResourceEditorPage,
   realm: RealmRooms,
   'realm-combat': RealmCombat,
   other: EmptyPage,
@@ -48,8 +48,6 @@ const currentPage = computed(() => pageComponents[state.page] || EmptyPage);
 
 const pageProps = computed(() => {
   switch (state.page) {
-    case 'resources':
-      return { title: '资源列表', note: '资源列表页面预留，后续展示后端资源目录（各资源的 bonus 与描述）。' };
     case 'other':
       return { title: '其他', note: '预留页面，暂无内容。' };
     default:
@@ -117,12 +115,12 @@ const pageProps = computed(() => {
             <span>登出</span>
           </button>
           <div class="user-menu-sep"></div>
-          <div class="user-menu-ver">v0.1.0</div>
+          <div class="user-menu-ver">v0.1.1</div>
         </div>
       </div>
     </aside>
 
-    <main class="content" :class="{ 'realm-host': isRealmHost }" id="content">
+    <main class="content" :class="`page-${state.page}`" id="content">
       <component :is="currentPage" v-bind="pageProps" />
     </main>
   </div>

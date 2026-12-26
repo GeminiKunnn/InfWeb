@@ -12,8 +12,41 @@ import { flash } from '../js/ui.js';
 const body = ref(null);
 const { go } = useApp();
 
-// 当前活动表（默认 main），切换后原地重渲染 sheet 面板
-const activeTab = ref(sheetState.active || 'main');
+const SESSION_SHEET_TAB_KEY = 'infweb.character.tab';
+
+function readSavedSheetTab() {
+  try {
+    if (typeof sessionStorage === 'undefined') return '';
+    const saved = sessionStorage.getItem(SESSION_SHEET_TAB_KEY);
+    if (saved && SHEETS.some((s) => s.id === saved)) return saved;
+  } catch (e) {
+    /* 忽略 */
+  }
+  return '';
+}
+
+function saveSheetTab(id) {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(SESSION_SHEET_TAB_KEY, id);
+    }
+  } catch (e) {
+    /* 忽略 */
+  }
+}
+
+function clearSavedSheetTab() {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(SESSION_SHEET_TAB_KEY);
+    }
+  } catch (e) {
+    /* 忽略 */
+  }
+}
+
+// 当前活动表（优先恢复本标签页刷新前所在子表，默认 main），切换后原地重渲染 sheet 面板
+const activeTab = ref(readSavedSheetTab() || sheetState.active || 'main');
 
 function reloadBody() {
   sheetState.active = activeTab.value;
@@ -25,17 +58,20 @@ function reloadBody() {
 
 function selectTab(id) {
   activeTab.value = id;
+  saveSheetTab(id);
   reloadBody();
 }
 
 function back() {
   appState.activeChar = null;
+  clearSavedSheetTab();
   go('characters');
 }
 
 function confirmDeleteCharacter() {
   // 预留：后端 DELETE /api/characters/:id
   flash('已发送删除申请（骨架：后端接入后将从这里删除角色）');
+  clearSavedSheetTab();
   go('characters');
 }
 function saveCharacter() {

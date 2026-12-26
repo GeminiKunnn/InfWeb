@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - master
+      - display
   workflow_dispatch: # 也可手动触发
 
 # 允许 GITHUB_TOKEN 写入 Pages 环境 + 授予 Pages 部署权限。

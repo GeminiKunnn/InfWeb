@@ -1,6 +1,6 @@
 {
   "name": "infweb",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "license": "MIT",
   "description": "鲲版无限网页角色卡：纯前端角色卡 + 规则书 + 更新记录（Vue 3 + Vite）。",

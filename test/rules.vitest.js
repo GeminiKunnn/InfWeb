@@ -4,7 +4,7 @@
  * 运行：npm run test:logic
  */
 import { describe, it, expect } from 'vitest';
-import { parseMarkdownBlocks, RULES } from '../src/js/rules.js';
+import { parseMarkdownBlocks, renderMarkdownHtml, RULES } from '../src/js/rules.js';
 
 describe('rules: RULES 清单', () => {
   it('含基础规则 / 战斗规则等条目', () => {
@@ -49,9 +49,17 @@ describe('rules: parseMarkdownBlocks 块解析', () => {
     expect(blocks[0].rows.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('水平线 hr / 空输入', () => {
+  it('水平线 hr / 空输入 / === 分隔线与代码块渲染', () => {
     expect(parseMarkdownBlocks('')).toEqual([]);
-    const blocks = parseMarkdownBlocks('---');
-    expect(blocks[0].type).toBe('hr');
+    expect(parseMarkdownBlocks('---')[0].type).toBe('hr');
+    expect(parseMarkdownBlocks('========')[0].type).toBe('hr');
+
+    const md = '# 标题\n\n**加粗** `<script>`\n\n```yaml\nid: test\n```\n\n- 条目A';
+    const html = renderMarkdownHtml(md);
+    expect(html).toContain('<h1>标题</h1>');
+    expect(html).toContain('<strong>加粗</strong>');
+    expect(html).toContain('<code>&lt;script&gt;</code>');
+    expect(html).toContain('<pre><code class="lang-yaml">id: test</code></pre>');
+    expect(html).toContain('<ul><li>条目A</li></ul>');
   });
 });

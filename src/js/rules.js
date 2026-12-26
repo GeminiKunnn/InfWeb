@@ -68,6 +68,7 @@ export function parseMarkdownBlocks(mdText) {
   let i = 0;
   let inList = null; // { ordered, items[] }
   let tableRows = null;
+  let inCode = null; // { lang, lines[] }
 
   const flushList = () => {
     if (inList && inList.items.length) {
@@ -81,11 +82,34 @@ export function parseMarkdownBlocks(mdText) {
     }
     tableRows = null;
   };
+  const flushCode = () => {
+    if (inCode) {
+      blocks.push({ type: 'code', lang: inCode.lang, code: inCode.lines.join('\n') });
+    }
+    inCode = null;
+  };
 
   for (; i < lines.length; i++) {
     const raw = lines[i];
     let line = raw.replace(/\s+$/, '');
     const trimmed = line.trim();
+
+    if (inCode) {
+      if (/^```/.test(trimmed)) {
+        flushCode();
+      } else {
+        inCode.lines.push(raw);
+      }
+      continue;
+    }
+
+    const fence = trimmed.match(/^```(\S*)$/);
+    if (fence) {
+      flushList();
+      flushTable();
+      inCode = { lang: fence[1] || '', lines: [] };
+      continue;
+    }
 
     if (!trimmed) {
       flushList();
@@ -93,7 +117,7 @@ export function parseMarkdownBlocks(mdText) {
       continue;
     }
 
-    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+    if (/^(-{3,}|\*{3,}|_{3,}|={3,})$/.test(trimmed)) {
       flushList();
       flushTable();
       blocks.push({ type: 'hr' });
@@ -152,7 +176,45 @@ export function parseMarkdownBlocks(mdText) {
   }
   flushList();
   flushTable();
+  flushCode();
   return blocks;
+}
+
+/**
+ * 将 Markdown 文本渲染为安全的富文本 HTML 字符串（供资源详情等 Vue 组件 v-html 使用）。
+ */
+export function renderMarkdownHtml(mdText) {
+  const blocks = parseMarkdownBlocks(mdText);
+  return blocks.map((b) => {
+    switch (b.type) {
+    case 'hr':
+      return '<hr />';
+    case 'heading': {
+      const tag = 'h' + Math.min(6, Math.max(1, b.level));
+      return `<${tag}>${b.html}</${tag}>`;
+    }
+    case 'list': {
+      const tag = b.ordered ? 'ol' : 'ul';
+      const items = b.items.map((it) => `<li>${inlineHtml(it)}</li>`).join('');
+      return `<${tag}>${items}</${tag}>`;
+    }
+    case 'quote':
+      return `<blockquote>${b.html}</blockquote>`;
+    case 'code': {
+      const cls = b.lang ? ` class="lang-${esc(b.lang)}"` : '';
+      return `<pre><code${cls}>${esc(b.code)}</code></pre>`;
+    }
+    case 'table': {
+      const rows = b.rows.map((cells, ri) => {
+        const cellTag = ri === 0 ? 'th' : 'td';
+        return `<tr>${cells.map((c) => `<${cellTag}>${inlineHtml(c)}</${cellTag}>`).join('')}</tr>`;
+      }).join('');
+      return `<table>${rows}</table>`;
+    }
+    default:
+      return `<p>${b.html}</p>`;
+    }
+  }).join('\n');
 }
 
 /** 去除强调标记的选择纯文本（用于标题的锚点 id 与目录文本）。 */
@@ -196,6 +258,14 @@ function buildMdDom(mdText) {
       const quote = document.createElement('blockquote');
       quote.innerHTML = b.html;
       frag.appendChild(quote);
+      break;
+    }
+    case 'code': {
+      const pre = document.createElement('pre');
+      const code = document.createElement('code');
+      code.textContent = b.code;
+      pre.appendChild(code);
+      frag.appendChild(pre);
       break;
     }
     case 'table': {
