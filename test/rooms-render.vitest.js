@@ -15,6 +15,7 @@ import RoomSettings from '../src/components/RoomSettings.vue';
 import RealmCombat from '../src/pages/RealmCombat.vue';
 import RealmRooms from '../src/pages/RealmRooms.vue';
 import ResourcesPage from '../src/pages/ResourcesPage.vue';
+import ResourceEditorPage from '../src/pages/ResourceEditorPage.vue';
 
 function makeSnapshot() {
   const health = { intact: 6, b: 2, l: 4, a: 1, temp: 3 };
@@ -175,7 +176,10 @@ describe('Vue SSR 渲染冒烟', () => {
     const rewards = await render(RoomRewards);
     expect(rewards).toContain('奖励账目');
     const ops = await render(RoomOps);
-    expect(ops).toContain('运行期 OP 调用');
+    expect(ops).toContain('控制台');
+    expect(ops).toContain('血量 / 意志 / 能量池修改');
+    expect(ops).toContain('角色卡进度（支线 / 分数 / XP）');
+    expect(ops).toContain('角色卡背包物品给予 / 删除');
     const settings = await render(RoomSettings);
     expect(settings).toContain('离开 / 删除房间');
     const workbench = await render(RealmCombat);
@@ -186,6 +190,19 @@ describe('Vue SSR 渲染冒烟', () => {
     expect(rooms).toContain('冒险房间');
     const resources = await render(ResourcesPage);
     expect(resources).toContain('资源列表');
+    expect(resources).toContain('血统');
+    expect(resources).toContain('改造');
+    expect(resources).toContain('修炼');
+    expect(resources).toContain('流派');
+    expect(resources).toContain('称号');
+    expect(resources).toContain('技能');
+    expect(resources).toContain('物品');
+    expect(resources).toContain('状态 Buff');
+
+    const editor = await render(ResourceEditorPage);
+    expect(editor).toContain('编写资源');
+    expect(editor).toContain('Level → Feature → Effect → Op');
+    expect(editor).toContain('发送到后端保存');
   });
 });
 
@@ -225,7 +242,7 @@ describe('成员可见性与角色卡同步渲染', () => {
     expect(battle).not.toContain('奖励配置');
   });
 
-  it('成员工作台隐藏地图、怪物预设、奖励与能力 OP 标签与页面', async () => {
+  it('成员工作台隐藏地图、怪物预设、奖励标签，但可访问控制台', async () => {
     backend.user = { id: 2, username: 'player' };
     roomState.current = makeMemberSnapshot();
     const html = await render(RealmCombat);
@@ -233,6 +250,7 @@ describe('成员可见性与角色卡同步渲染', () => {
     expect(html).toContain('战斗');
     expect(html).toContain('角色动态');
     expect(html).toContain('时间与休息');
+    expect(html).toContain('控制台');
     expect(html).toContain('房间设置');
     expect(html).not.toContain('能力 OP');
     expect(html).not.toContain('怪物预设');

@@ -199,7 +199,17 @@ export const api = {
   },
 
   resources: {
+    schema: () => apiFetch('/api/resources/schema', { auth: false }),
+    author: (body) => apiFetch('/api/resources/author', { method: 'POST', body, auth: false }),
     list: (etag) => apiFetch('/api/resources', {
+      auth: false,
+      headers: etag ? { 'If-None-Match': etag } : {},
+    }),
+    buffs: (etag) => apiFetch('/api/resources/buffs', {
+      auth: false,
+      headers: etag ? { 'If-None-Match': etag } : {},
+    }),
+    getBuff: (buffId, etag) => apiFetch(`/api/resources/buffs/${enc(buffId)}`, {
       auth: false,
       headers: etag ? { 'If-None-Match': etag } : {},
     }),
@@ -278,6 +288,27 @@ export const api = {
     executeOp: (roomId, body) => apiFetch(`/api/rooms/${enc(roomId)}/ops`, {
       method: 'POST', body,
     }),
+    admin: {
+      getActorSheet: (roomId, actorId) => apiFetch(
+        `/api/rooms/${enc(roomId)}/admin/actors/${enc(actorId)}/sheet`,
+      ),
+      setActorState: (roomId, body) => apiFetch(
+        `/api/rooms/${enc(roomId)}/admin/actor-state`,
+        { method: 'POST', body },
+      ),
+      updateCharacterProgress: (roomId, body) => apiFetch(
+        `/api/rooms/${enc(roomId)}/admin/character-progress`,
+        { method: 'POST', body },
+      ),
+      updateCharacterItems: (roomId, body) => apiFetch(
+        `/api/rooms/${enc(roomId)}/admin/character-items`,
+        { method: 'POST', body },
+      ),
+      executeOp: (roomId, body) => apiFetch(
+        `/api/rooms/${enc(roomId)}/admin/ops`,
+        { method: 'POST', body },
+      ),
+    },
     queryRange: (roomId, actorId, cells) => apiFetch(
       `/api/rooms/${enc(roomId)}/actors/${enc(actorId)}/range?cells=${enc(cells)}`,
     ),

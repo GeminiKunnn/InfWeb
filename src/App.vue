@@ -12,6 +12,7 @@ import NewCharacterView from './pages/NewCharacterView.vue';
 import RealmRooms from './pages/RealmRooms.vue';
 import RealmCombat from './pages/RealmCombat.vue';
 import ResourcesPage from './pages/ResourcesPage.vue';
+import ResourceEditorPage from './pages/ResourceEditorPage.vue';
 import EmptyPage from './pages/EmptyPage.vue';
 
 const { state, nav, enterApp, goHome, go, toggleSidebar, toggleUserMenu } = useApp();
@@ -19,7 +20,7 @@ const { state: themeState, toggleTheme } = useTheme();
 
 // 侧边栏导航分组（仅用于展示分组标题，不改变导航逻辑）
 const navGroups = [
-  { label: '内容', pages: ['changelog', 'rules', 'resources'] },
+  { label: '内容', pages: ['changelog', 'rules', 'resources', 'resource-editor'] },
   { label: '角色', pages: ['characters', 'realm', 'other'] },
 ].map((g) => ({ label: g.label, items: g.pages.map((p) => nav.find((n) => n.page === p)).filter(Boolean) }));
 
@@ -34,6 +35,7 @@ const pageComponents = {
   changelog: ChangelogPage,
   rules: RulesPage,
   resources: ResourcesPage,
+  'resource-editor': ResourceEditorPage,
   realm: RealmRooms,
   'realm-combat': RealmCombat,
   other: EmptyPage,

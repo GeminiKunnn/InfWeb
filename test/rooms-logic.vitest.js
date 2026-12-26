@@ -13,6 +13,8 @@ import {
   diceRollModeLabel,
   diceRollTitle,
   findControlledPlayerActor,
+  formatResourcePrice,
+  formatResourceRank,
   friendlyError,
   healthSummary,
   isActionCostAvailable,
@@ -22,6 +24,7 @@ import {
   isRevisionConflict,
   normalizeRewardForCompare,
   parseAttackKey,
+  RESOURCE_CATEGORY_BUTTONS,
   resolveRoomTab,
   rewardMatchesStaged,
   rewardSummaryText,
@@ -197,26 +200,35 @@ describe('冒险房间纯逻辑', () => {
     expect(healthSummary({ intact: 6, b: 0, l: 4, a: 0, temp: 3 })).toContain('临时 3');
   });
 
-  it('奖励摘要与 op 描述', () => {
+  it('奖励摘要、op 描述与资源价格/评级汇总', () => {
     expect(rewardSummaryText({ dStory: 1, score: 2, xp: 3, items: [{ itemId: 'potion', qty: 2 }] }))
       .toContain('potion×2');
     expect(describeOp({ op: 'addBonus', target: 'attribute.strength.poolBonus.inner', value: 2 }))
       .toContain('attribute.strength.poolBonus.inner');
     expect(describeOp({ op: 'addBuff', buffId: 'burn', value: 2 })).toContain('burn');
     expect(describeOp({ op: 'restoreHealth', b: 2, l: 3 })).toBe('B+2 L+3');
+
+    expect(RESOURCE_CATEGORY_BUTTONS.map((c) => c.value)).toEqual([
+      'all', 'bloodline', 'modification', 'cultivation', 'school', 'title', 'skill', 'item', 'buff',
+    ]);
+    expect(formatResourcePrice({ price: 'D+500' })).toBe('D+500');
+    expect(formatResourcePrice({ levels: [{ price: 'D+1000' }, { price: 'C+2000' }] })).toBe('D+1000 ~ C+2000');
+    expect(formatResourceRank({ levels: [{ rank: 'D' }, { rank: 'C' }] })).toBe('D ~ C');
   });
 });
 
 describe('房间权限与角色卡同步逻辑', () => {
-  it('普通成员看不到房主专属 tab，当前 tab 不可见时回退到探索总览', () => {
+  it('普通成员看不到房主专属 tab（控制台对全员开放），不可见 tab 回退到探索总览', () => {
     const memberTabs = visibleRoomTabs({
       activeEncounter: null, maps: [], monsters: [], rewards: [], actors: [], rests: [],
     }, false);
-    expect(memberTabs.map((tab) => tab.id)).toEqual(['overview', 'battle', 'actors', 'rest', 'settings']);
-    for (const tabId of ['maps', 'monsters', 'rewards', 'ops']) {
+    expect(memberTabs.map((tab) => tab.id)).toEqual(['overview', 'battle', 'actors', 'rest', 'console', 'settings']);
+    for (const tabId of ['maps', 'monsters', 'rewards']) {
       expect(canAccessRoomTab(tabId, false)).toBe(false);
       expect(resolveRoomTab(tabId, false)).toBe('overview');
     }
+    expect(canAccessRoomTab('console', false)).toBe(true);
+    expect(resolveRoomTab('console', false)).toBe('console');
     expect(resolveRoomTab('battle', false)).toBe('battle');
     expect(resolveRoomTab('settings', false)).toBe('settings');
 
@@ -229,7 +241,7 @@ describe('房间权限与角色卡同步逻辑', () => {
       rewards: [{ status: 'pending' }, { status: 'settled' }],
     }, true);
     expect(ownerTabs.map((tab) => tab.id)).toEqual([
-      'overview', 'battle', 'maps', 'monsters', 'actors', 'rest', 'rewards', 'ops', 'settings',
+      'overview', 'battle', 'maps', 'monsters', 'actors', 'rest', 'rewards', 'console', 'settings',
     ]);
     expect(ownerTabs.find((tab) => tab.id === 'battle').badge).toBe('进行中');
     expect(ownerTabs.find((tab) => tab.id === 'actors').badge).toBe(2);

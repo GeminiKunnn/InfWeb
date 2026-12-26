@@ -46,7 +46,54 @@ export const RESOURCE_TYPE_LABELS = {
   title: '称号',
   skill: '技能',
   item: '物品',
+  buff: '状态 Buff',
 };
+
+export const RESOURCE_CATEGORY_BUTTONS = [
+  { value: 'all', label: '全部' },
+  { value: 'bloodline', label: '血统' },
+  { value: 'modification', label: '改造' },
+  { value: 'cultivation', label: '修炼' },
+  { value: 'school', label: '流派' },
+  { value: 'title', label: '称号' },
+  { value: 'skill', label: '技能' },
+  { value: 'item', label: '物品' },
+  { value: 'buff', label: '状态 Buff' },
+];
+
+export const BUFF_PERSISTENCE_LABELS = {
+  encounter: '遭遇级临时',
+  semi_permanent: '半永久（战后持久化）',
+  permanent: '永久',
+};
+
+export function formatResourcePrice(resource) {
+  if (!resource || typeof resource !== 'object') return '';
+  if (resource.price != null && String(resource.price).trim()) {
+    return String(resource.price).trim();
+  }
+  const prices = (Array.isArray(resource.levels) ? resource.levels : [])
+    .map((lvl) => (lvl && lvl.price != null ? String(lvl.price).trim() : ''))
+    .filter(Boolean);
+  if (!prices.length) return '';
+  const unique = [...new Set(prices)];
+  if (unique.length === 1) return unique[0];
+  return `${unique[0]} ~ ${unique[unique.length - 1]}`;
+}
+
+export function formatResourceRank(resource) {
+  if (!resource || typeof resource !== 'object') return '';
+  if (resource.rank != null && String(resource.rank).trim()) {
+    return String(resource.rank).trim();
+  }
+  const ranks = (Array.isArray(resource.levels) ? resource.levels : [])
+    .map((lvl) => (lvl && lvl.rank != null ? String(lvl.rank).trim() : ''))
+    .filter(Boolean);
+  if (!ranks.length) return '';
+  const unique = [...new Set(ranks)];
+  if (unique.length === 1) return unique[0];
+  return `${unique[0]} ~ ${unique[unique.length - 1]}`;
+}
 
 export const ITEM_KIND_LABELS = {
   equipment: '装备',
@@ -163,7 +210,7 @@ export const RULEBOOK_COMBAT_ACTIONS = [
   },
 ];
 
-export const OWNER_ONLY_ROOM_TABS = ['maps', 'monsters', 'rewards', 'ops'];
+export const OWNER_ONLY_ROOM_TABS = ['maps', 'monsters', 'rewards'];
 
 export function canAccessRoomTab(tabId, isOwner) {
   return !!isOwner || !OWNER_ONLY_ROOM_TABS.includes(tabId);
@@ -192,7 +239,7 @@ export function visibleRoomTabs(snapshot, isOwner) {
       label: '奖励',
       badge: rewards.filter((reward) => reward && reward.status === 'pending').length,
     },
-    { id: 'ops', label: '能力 OP' },
+    { id: 'console', label: '控制台' },
     { id: 'settings', label: '房间设置' },
   ];
   return tabs.filter((tab) => canAccessRoomTab(tab.id, isOwner));

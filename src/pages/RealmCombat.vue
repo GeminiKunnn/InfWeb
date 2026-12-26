@@ -28,7 +28,7 @@ const { go } = useApp();
 const POLL_INTERVAL_MS = 5000;
 const SESSION_TAB_KEY = 'infweb.realm.tab';
 const VALID_ROOM_TABS = new Set([
-  'overview', 'battle', 'maps', 'monsters', 'actors', 'rest', 'rewards', 'ops', 'settings',
+  'overview', 'battle', 'maps', 'monsters', 'actors', 'rest', 'rewards', 'console', 'settings',
 ]);
 let pollTimer = null;
 
@@ -39,8 +39,9 @@ function readSavedTab(roomId) {
     const raw = sessionStorage.getItem(SESSION_TAB_KEY);
     if (!raw) return 'overview';
     const parsed = JSON.parse(raw);
-    if (parsed && parsed.roomId === roomId && VALID_ROOM_TABS.has(parsed.tab)) {
-      return parsed.tab;
+    const savedTab = parsed && parsed.tab === 'ops' ? 'console' : (parsed && parsed.tab);
+    if (parsed && parsed.roomId === roomId && VALID_ROOM_TABS.has(savedTab)) {
+      return savedTab;
     }
   } catch (e) {
     /* 忽略（隐私模式或损坏数据） */
@@ -231,7 +232,7 @@ function modeLabel(mode) {
           <RoomActors v-else-if="visibleActiveTab === 'actors'" />
           <RoomRest v-else-if="visibleActiveTab === 'rest'" />
           <RoomRewards v-else-if="isOwner && visibleActiveTab === 'rewards'" />
-          <RoomOps v-else-if="isOwner && visibleActiveTab === 'ops'" />
+          <RoomOps v-else-if="visibleActiveTab === 'console'" />
           <RoomSettings v-else-if="visibleActiveTab === 'settings'" @left="onRoomLeft" />
         </main>
 
