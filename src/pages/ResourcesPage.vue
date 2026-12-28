@@ -18,6 +18,7 @@ import {
 
 const resources = ref([]);
 const buffs = ref([]);
+const skillTrees = ref([]);
 const version = ref('');
 const loading = ref(false);
 const error = ref('');
@@ -26,9 +27,26 @@ const activeCategory = ref('all');
 
 // 页内详情状态（不跳转路由）与进入前的滚动位置
 const selectedItem = ref(null); // { id, type, ... } 列表项快照或加载后的完整详情
+const detailStack = ref([]); // 支持从血统详情点入技能树节点再逐级返回
 const detailLoading = ref(false);
 const detailError = ref('');
+const selectedSkillTree = ref(null); // { skillTree, skills }
+const skillTreeLoading = ref(false);
+const skillTreeError = ref('');
 const savedScroll = ref({ windowY: 0, contentY: 0 });
+
+const skillTreeById = computed(() => {
+  const map = new Map();
+  for (const tree of skillTrees.value) {
+    map.set(tree.id, tree);
+  }
+  return map;
+});
+
+function skillTreeLabel(treeId) {
+  if (!treeId) return '';
+  return skillTreeById.value.get(treeId)?.name || treeId;
+}
 
 const allEntries = computed(() => [
   ...resources.value,
@@ -115,9 +133,10 @@ async function loadResources() {
   loading.value = true;
   error.value = '';
   try {
-    const [resResult, buffResult] = await Promise.all([
+    const [resResult, buffResult, treeResult] = await Promise.all([
       api.resources.list(),
       api.resources.buffs().catch(() => null),
+      api.resources.skillTrees().catch(() => null),
     ]);
     if (resResult) {
       resources.value = Array.isArray(resResult.resources) ? resResult.resources : [];
@@ -127,6 +146,9 @@ async function loadResources() {
       buffs.value = Array.isArray(buffResult.buffs) ? buffResult.buffs : [];
       if (!version.value && buffResult.version) version.value = buffResult.version;
     }
+    if (treeResult) {
+      skillTrees.value = Array.isArray(treeResult.skillTrees) ? treeResult.skillTrees : [];
+    }
   } catch (e) {
     error.value = friendlyError(e);
   } finally {
@@ -134,9 +156,36 @@ async function loadResources() {
   }
 }
 
-async function openDetail(entry) {
-  captureScrollPosition();
+async function loadSkillTreeForItem(item) {
+  selectedSkillTree.value = null;
+  skillTreeError.value = '';
+  if (!item || !item.skillTree || item.type === 'skill' || item.type === 'buff') return;
+  skillTreeLoading.value = true;
+  try {
+    const res = await api.resources.getSkillTree(item.skillTree);
+    if (res && res.skillTree) {
+      selectedSkillTree.value = {
+        skillTree: res.skillTree,
+        skills: Array.isArray(res.skills) ? res.skills : [],
+      };
+    }
+  } catch (e) {
+    skillTreeError.value = friendlyError(e);
+  } finally {
+    skillTreeLoading.value = false;
+  }
+}
+
+async function openDetail(entry, { pushHistory = false } = {}) {
+  if (!pushHistory) {
+    captureScrollPosition();
+    detailStack.value = [];
+  } else if (selectedItem.value) {
+    detailStack.value = [...detailStack.value, selectedItem.value];
+  }
   selectedItem.value = { ...entry, prose: entry.prose || '' };
+  selectedSkillTree.value = null;
+  skillTreeError.value = '';
   detailLoading.value = true;
   detailError.value = '';
   await nextTick();
@@ -148,6 +197,7 @@ async function openDetail(entry) {
     } else {
       const result = await api.resources.get(entry.id);
       if (result && result.resource) selectedItem.value = result.resource;
+      await loadSkillTreeForItem(selectedItem.value);
     }
   } catch (e) {
     detailError.value = friendlyError(e);
@@ -156,8 +206,25 @@ async function openDetail(entry) {
   }
 }
 
+async function backOneStep() {
+  if (detailStack.value.length > 0) {
+    const prev = detailStack.value[detailStack.value.length - 1];
+    detailStack.value = detailStack.value.slice(0, -1);
+    selectedItem.value = prev;
+    detailError.value = '';
+    await loadSkillTreeForItem(prev);
+    await nextTick();
+    scrollToTop();
+    return;
+  }
+  await backToDirectory();
+}
+
 async function backToDirectory() {
   selectedItem.value = null;
+  detailStack.value = [];
+  selectedSkillTree.value = null;
+  skillTreeError.value = '';
   detailError.value = '';
   detailLoading.value = false;
   await nextTick();
@@ -266,6 +333,12 @@ onMounted(loadResources);
             <span v-if="entry.type === 'buff' && entry.persistence" class="adv-badge">
               {{ BUFF_PERSISTENCE_LABELS[entry.persistence] || entry.persistence }}
             </span>
+            <span v-if="entry.skillTree && entry.type === 'skill'" class="adv-badge adv-badge-accent">
+              专属：{{ skillTreeLabel(entry.skillTree) }}
+            </span>
+            <span v-else-if="entry.skillTree" class="adv-badge adv-badge-accent">
+              含技能树：{{ skillTreeLabel(entry.skillTree) }}
+            </span>
           </div>
           <p v-if="detailSummary(entry)" class="adv-resource-summary">{{ detailSummary(entry) }}</p>
           <div class="adv-resource-submeta">
@@ -287,7 +360,9 @@ onMounted(loadResources);
     <section class="adv-panel adv-detail-header-panel">
       <div class="adv-panel-head">
         <div class="adv-detail-title-group">
-          <button type="button" class="adv-btn ghost small" @click="backToDirectory">← 返回目录</button>
+          <button type="button" class="adv-btn ghost small" @click="backOneStep">
+            {{ detailStack.length ? `← 返回 ${detailStack[detailStack.length - 1].name}` : '← 返回目录' }}
+          </button>
           <div>
             <div class="adv-resource-title">
               <h2>{{ selectedItem.name }}</h2>
@@ -344,6 +419,10 @@ onMounted(loadResources);
         <div v-if="selectedItem.type !== 'buff'" class="adv-meta-cell">
           <span class="adv-meta-label">等级上限</span>
           <b>Lv.{{ selectedItem.levelMax }}（已录入 {{ (selectedItem.levels || []).length }} 级）</b>
+        </div>
+        <div v-if="selectedItem.skillTree" class="adv-meta-cell">
+          <span class="adv-meta-label">{{ selectedItem.type === 'skill' ? '所属技能树（专属）' : '关联技能树' }}</span>
+          <b>{{ skillTreeLabel(selectedItem.skillTree) }}</b>
         </div>
       </div>
 
@@ -426,7 +505,61 @@ onMounted(loadResources);
       </template>
 
       <div class="adv-actions" style="margin-top: 12px;">
-        <button type="button" class="adv-btn ghost" @click="backToDirectory">← 返回目录</button>
+        <button type="button" class="adv-btn ghost" @click="backOneStep">
+          {{ detailStack.length ? `← 返回 ${detailStack[detailStack.length - 1].name}` : '← 返回目录' }}
+        </button>
+      </div>
+    </section>
+
+    <!-- 关联技能树聚合面板（当血统/改造/修炼/流派声明了 skillTree 时自动展示） -->
+    <section v-if="selectedItem.skillTree && selectedItem.type !== 'skill' && selectedItem.type !== 'buff'" class="adv-panel">
+      <div class="adv-panel-head">
+        <div>
+          <h3>{{ selectedSkillTree?.skillTree?.name || `技能树：${selectedItem.skillTree}` }}</h3>
+          <p class="adv-hint">
+            {{ selectedSkillTree?.skillTree?.summary || '该资源解锁的专属技能树，点击任意技能查看详细说明。' }}
+          </p>
+        </div>
+        <span class="adv-badge adv-badge-accent">skillTree · {{ selectedItem.skillTree }}</span>
+      </div>
+
+      <div v-if="skillTreeLoading" class="adv-state-box">正在加载技能树节点…</div>
+      <p v-else-if="skillTreeError" class="adv-alert adv-alert-error">{{ skillTreeError }}</p>
+      <div v-else-if="!selectedSkillTree || !selectedSkillTree.skills.length" class="adv-state-box adv-empty">
+        <strong>该技能树暂未登记专属技能</strong>
+      </div>
+      <div v-else class="adv-resource-title-list">
+        <button
+          v-for="skill in selectedSkillTree.skills"
+          :key="skill.id"
+          type="button"
+          class="adv-panel adv-resource-title-card"
+          @click="openDetail(skill, { pushHistory: true })"
+        >
+          <div class="adv-resource-title-main">
+            <div class="adv-resource-title-line">
+              <strong class="adv-resource-name">{{ skill.name }}</strong>
+              <span v-if="skill.treeNode?.rank || formatResourceRank(skill)" class="adv-badge adv-badge-warn">
+                {{ skill.treeNode?.rank || formatResourceRank(skill) }}
+              </span>
+              <span v-if="skill.treeNode?.free" class="adv-badge adv-badge-ok">开启赠送</span>
+              <span v-else-if="formatResourcePrice(skill)" class="adv-badge adv-badge-ok">
+                {{ formatResourcePrice(skill) }}
+              </span>
+              <span v-if="skill.treeNode?.requiredLevel && skill.treeNode.requiredLevel > 1" class="adv-badge">
+                需 Lv.{{ skill.treeNode.requiredLevel }}
+              </span>
+            </div>
+            <p v-if="detailSummary(skill) || skill.treeNode?.note" class="adv-resource-summary">
+              {{ detailSummary(skill) || skill.treeNode?.note }}
+            </p>
+            <div class="adv-resource-submeta">
+              <code>{{ skill.id }}</code>
+              <span v-if="skill.treeNode?.note && detailSummary(skill)">{{ skill.treeNode.note }}</span>
+            </div>
+          </div>
+          <span class="adv-resource-enter">查看技能 →</span>
+        </button>
       </div>
     </section>
   </div>

@@ -1,7 +1,7 @@
 {
-  "version": "3081b95a1649a5937f475d9028832ba4d4197905",
+  "version": "d2112816984de689856066f8040763331c89d656",
   "schema": {
-    "version": "3081b95a1649a5937f475d9028832ba4d4197905",
+    "version": "d2112816984de689856066f8040763331c89d656",
     "resourceTypes": [
       {
         "value": "bloodline",
@@ -288,7 +288,12 @@
       "onHit",
       "onDamage",
       "onDamaged",
-      "onTurnStart"
+      "onCombatStart",
+      "onCombatEnd",
+      "onRoundStart",
+      "onRoundEnd",
+      "onTurnStart",
+      "onTurnEnd"
     ],
     "triggerList": [
       {
@@ -325,9 +330,54 @@
         ]
       },
       {
+        "id": "onCombatStart",
+        "label": "战斗开始时 (onCombatStart)",
+        "description": "遭遇开战、投完先攻进入战斗状态时触发",
+        "scopes": [
+          "passive",
+          "buff"
+        ]
+      },
+      {
+        "id": "onCombatEnd",
+        "label": "战斗结束时 (onCombatEnd)",
+        "description": "战斗结束、持久化角色状态前触发",
+        "scopes": [
+          "passive",
+          "buff"
+        ]
+      },
+      {
+        "id": "onRoundStart",
+        "label": "大轮开始时 (onRoundStart)",
+        "description": "每个大轮开始时按先攻顺序对参战单位触发",
+        "scopes": [
+          "passive",
+          "buff"
+        ]
+      },
+      {
+        "id": "onRoundEnd",
+        "label": "大轮结束时 (onRoundEnd)",
+        "description": "所有参战单位行动完毕、本大轮结束时按先攻顺序触发",
+        "scopes": [
+          "passive",
+          "buff"
+        ]
+      },
+      {
         "id": "onTurnStart",
         "label": "回合开始时 (onTurnStart)",
         "description": "轮到该角色回合开始时触发的被动或状态效果",
+        "scopes": [
+          "passive",
+          "buff"
+        ]
+      },
+      {
+        "id": "onTurnEnd",
+        "label": "回合结束时 (onTurnEnd)",
+        "description": "该角色结束当前回合时触发的被动或状态效果",
         "scopes": [
           "passive",
           "buff"
@@ -466,12 +516,64 @@
         "maxStacks": null
       }
     ],
+    "skillTrees": [
+      {
+        "id": "sapphire-star",
+        "name": "苍蓝星技能树",
+        "summary": "《怪物猎人世界》苍蓝星血统专属技能树，包含素材采集与毅力等猎人技艺。",
+        "nodes": [
+          {
+            "skillId": "material-gathering",
+            "rank": "D",
+            "requiredLevel": 1,
+            "free": true,
+            "note": "开启苍蓝星技能树时免费赠送。"
+          },
+          {
+            "skillId": "guts",
+            "rank": "C",
+            "requiredLevel": 2,
+            "note": "达到 2 级正式猎人（C 级）后可兑换学习。"
+          }
+        ]
+      }
+    ],
     "existingResources": [
+      {
+        "id": "sapphire-star",
+        "name": "苍蓝星",
+        "type": "bloodline",
+        "relativePath": "bloodline/bloodline-sapphire-star.md"
+      },
       {
         "id": "origin-magician",
         "name": "魔术师",
         "type": "bloodline",
         "relativePath": "bloodline/origin-magician.md"
+      },
+      {
+        "id": "apprentice-shield-ring",
+        "name": "学徒护盾戒指",
+        "type": "item",
+        "relativePath": "item/item-apprentice-shield-ring.md"
+      },
+      {
+        "id": "hemostatic-agent",
+        "name": "止血剂",
+        "type": "item",
+        "relativePath": "item/item-hemostatic-agent.md"
+      },
+      {
+        "id": "m1-garand",
+        "name": "M1加兰德步枪",
+        "type": "item",
+        "relativePath": "item/item-m1-garand.md"
+      },
+      {
+        "id": "winged-boots",
+        "name": "羽翼之靴",
+        "type": "item",
+        "relativePath": "item/item-winged-boots.md"
       },
       {
         "id": "origin-minor-healing-potion",
@@ -496,6 +598,30 @@
         "name": "火球术",
         "type": "skill",
         "relativePath": "skill/origin-fireball.md"
+      },
+      {
+        "id": "guts",
+        "name": "毅力",
+        "type": "skill",
+        "relativePath": "skill/sapphire-star/skill-guts.md"
+      },
+      {
+        "id": "material-gathering",
+        "name": "素材采集",
+        "type": "skill",
+        "relativePath": "skill/sapphire-star/skill-material-gathering.md"
+      },
+      {
+        "id": "eldritch-blast",
+        "name": "魔能爆",
+        "type": "skill",
+        "relativePath": "skill/skill-eldritch-blast.md"
+      },
+      {
+        "id": "ray-of-frost",
+        "name": "冷冻射线",
+        "type": "skill",
+        "relativePath": "skill/skill-ray-of-frost.md"
       },
       {
         "id": "skill-arcane-lance",
@@ -601,6 +727,161 @@
     ]
   },
   "resources": [
+    {
+      "id": "sapphire-star",
+      "name": "苍蓝星",
+      "type": "bloodline",
+      "levelMax": 3,
+      "rank": "D~B",
+      "prerequisite": "无",
+      "summary": "《怪物猎人世界》新大陆的调查团猎人，强化体格、调查追踪与对怪物狩猎能力。",
+      "essence": "特异",
+      "tags": [
+        "怪猎",
+        "猎人",
+        "生理",
+        "力量",
+        "耐力"
+      ],
+      "skillTree": "sapphire-star",
+      "levels": [
+        {
+          "level": 1,
+          "name": "见习猎人",
+          "rank": "D",
+          "price": "D+1000",
+          "prerequisite": "无",
+          "summary": "力量+2、耐力+2，调查检定 +3DP，免疫自然摔落伤害。",
+          "features": [
+            {
+              "id": "sapphire-star-l1-attribute-boost",
+              "name": "属性提升",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.strength.poolBonus.inner",
+                  "value": 2
+                },
+                {
+                  "op": "addBonus",
+                  "target": "attribute.stamina.poolBonus.inner",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "id": "sapphire-star-l1-extra-boost",
+              "name": "属性额外提升",
+              "ops": []
+            },
+            {
+              "id": "sapphire-star-super-physique",
+              "name": "超强体质",
+              "ops": []
+            },
+            {
+              "id": "sapphire-star-standard-weapon-mastery",
+              "name": "制式武器精通",
+              "ops": []
+            },
+            {
+              "id": "sapphire-star-track-prey",
+              "name": "侦察猎物",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "skill.investigation.inner",
+                  "value": 3
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "name": "正式猎人",
+          "rank": "C",
+          "price": "C+2000",
+          "summary": "力量+2、耐力+2，强化对非人形目标的狩猎与制式武器熟练度。",
+          "features": [
+            {
+              "id": "sapphire-star-l2-attribute-boost",
+              "name": "属性提升",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.strength.poolBonus.inner",
+                  "value": 2
+                },
+                {
+                  "op": "addBonus",
+                  "target": "attribute.stamina.poolBonus.inner",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "id": "sapphire-star-skilled-hunting",
+              "name": "熟练狩猎",
+              "ops": []
+            },
+            {
+              "id": "sapphire-star-weapon-proficiency",
+              "name": "得心应手",
+              "ops": []
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "name": "优秀猎人",
+          "rank": "B",
+          "price": "B+4000",
+          "summary": "力量+4、耐力+4，力量系检定 +8DP，解锁龙类猎手与挑战者。",
+          "features": [
+            {
+              "id": "sapphire-star-l3-attribute-boost",
+              "name": "属性提升",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.strength.poolBonus.inner",
+                  "value": 4
+                },
+                {
+                  "op": "addBonus",
+                  "target": "attribute.stamina.poolBonus.inner",
+                  "value": 4
+                }
+              ]
+            },
+            {
+              "id": "sapphire-star-dragon-slayer",
+              "name": "龙类猎手",
+              "ops": []
+            },
+            {
+              "id": "sapphire-star-toned-muscles",
+              "name": "健美肌肉",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attribute.strength.checkBonus.inner",
+                  "value": 8
+                }
+              ]
+            },
+            {
+              "id": "sapphire-star-agitator",
+              "name": "挑战者",
+              "ops": []
+            }
+          ]
+        }
+      ],
+      "prose": "# 苍蓝星（origin 迁移）\n\n迁移自 `docs/Origin/资源列表/血统/血统-特异-苍蓝星.txt`。frontmatter 中写入当前 op 能自动结算的部分，其余条件性规则与技能树原文保留如下。\n\n## 原始正文\n\n苍蓝星\n《怪物猎人世界》新大陆调查团中所出现的一位极为强大的猎人，也被称为新大陆的白风。\n这位猎人拥有着极为不可思议的战斗能力与个体实力。\n他曾经成功单独讨伐了三只以上的历战古龙，受到了所有人的尊敬，因此被称为苍蓝星。\n\n=============================================================================\n\n见习猎人\nD级\nD+1000\n前提：无\n*开启苍蓝星技能树\n\n介绍：你成为了调查团中一名见习的猎人，能够跟随其他猎人一起接受一些简单的委托。\n\n力量+2，耐力+2\n特性：属性提升，属性额外提升，超强体质，制式武器精通，侦察猎物\n\n超强体质：只要你意识清醒，你可以以免疫自然情况下的摔落伤害。\n\n制式武器精通：你可以在“太刀”“双刀”“虫棍”“盾斧”“狩猎笛”“长枪”\n“斩斧”“大剑”“单手剑”“铳枪”“弓”“轻弩”“重弩”中选择一个专业获得。\n这一专业的专业加值变为2DP。\n\n侦察猎物：你在调查检定中获得3DP内在加值。特殊地，当该检定与龙类生物有关时，变为4DP\n\n=============================================================================\n\n正式猎人\nC级\nC+2000\n\n介绍：你能够独当一面地接受一些小型动物的狩猎委托，对于自己的武器也更加熟练。\n\n力量+2，耐力+2\n特性：属性提升，熟练狩猎（双特性），得心应手\n\n熟练狩猎：在与非人形目标战斗时，攻击检定获得【会心3】，基础护甲获得6DP内在加值。\n\n得心应手：对于在D级中获得专业的武器类型，你在使用其进行攻击检定时获得4DP内在加值。\n\n=============================================================================\n\n优秀猎人\nB级\nB+4000\n\n介绍：你能够独自狩猎一条巨龙，并且成功存活。你在调查团中能够小有名气，并且承接更加困难的委托。\n\n力量+4，耐力+4\n特性：属性提升，龙类猎手，健美肌肉，挑战者\n\n龙类猎手：你在与任何“龙类”单位战斗时，攻击检定获得8DP内在加值，基础护甲获得5DP内在加值）\n\n健美肌肉：你的力量系检定获得8点内在加值\n\n挑战者：当你生命值全为完好时，全检定+4。\n\n=============================================================================\n\n苍蓝星技能树\n\n-----------------------------------------------------------------------------\n\nD级：\n\n素材采集（开启技能树时赠送）\n在击杀BOSS级别的非人类单位后，你可以花费10分钟在其尸体中采集素材。\n掷一个d100，若结果<=65则获得普通素材，若结果>65则获得稀有素材，>95则获得罕见素材\n这是一个机运骰\n采集到的素材可以在兑换《怪物猎人》系列的武器和防具时抵扣一定分数。\n·普通素材：1/50分\n·稀有素材：1/100分\n·罕见素材：1/500分\n注：素材无法直接兑换成分数，仅可进行抵扣。\n将采集的素材带回主神空间并不需要交税\n\n-----------------------------------------------------------------------------\n\nC级：\n\n毅力\nC+1000\n介绍：即使是遭受了致命伤害，仍然可以继续行动。\n效果：每长休一次，在遭受一次足以致死的伤害时，保留1L生命值。\n此时在规则上视作受到伤害但是免除了一部分，因此可能造成昏厥。\n\n## 迁移说明\n\n- 第 1~3 级属性提升已通过 `attribute.strength.poolBonus.inner` 与 `attribute.stamina.poolBonus.inner` 自动生效（累计叠加）。\n- 侦察猎物基础效果已通过 `skill.investigation.inner` +3 自动生效（对龙类 +4DP 保留文本说明）。\n- 健美肌肉已通过 `attribute.strength.checkBonus.inner` +8 自动生效。\n- 制式武器专业选择、对非人形/龙类条件加值、满血全检定 +4、技能树（素材采集/毅力）暂以空 `ops` 保留结构。",
+      "_relativePath": "bloodline/bloodline-sapphire-star.md"
+    },
     {
       "id": "origin-magician",
       "name": "魔术师",
@@ -712,6 +993,203 @@
       ],
       "prose": "# 魔术师（origin 完整迁移）\n\n迁移自 `docs/origin/资源列表/血统/血统-特异-魔术师.txt`。frontmatter 中只写入当前 op 能表达的部分，其余原文规则保留如下。\n\n## 原始正文\n\n魔术师\n在远离神话与传说，大部分的奇迹被遗忘与否定，科学为主流的现代世界，还有少数的一群人固执的使用着被一般人所遗忘禁断的知识与神秘，\n追求着科学无法到达的目标......以到达世界\"根源\"的外侧为主,还有一些庸俗的追求如永生,奇迹或者只是高人一等的骄傲进行着无止尽的研究，\n祭仪和战斗，不过并非所有的魔术师都是如此，只要是群体就一定会产生\"异端\"为了其他人所无法理解的信念与理想走上此道.....\n他们藏身于世界的阴影之中,不为外人所知,魔术师就是这样的一群特异群体.\n\n=============================================================================================\n\n魔术新手\nD级\nD+1000\n前提：无\n*开启魔力能量池\n\n介绍：你尝试着觉醒体内的魔术回路，能够初步使用魔力进行一些简易效应。\n\n智力+1，耐力+1\n特性：属性提升，获得施法等级，步入神秘，开通魔术回路\n\n步入神秘：你的神秘学相关检定获得2DP内在加值\n\n开通魔术回路：你获得了一个额外的魔力器官，可以将生命值变换为魔力\n你的魔力能量池大小增加传奇耐力*2点\n\n==============================================================================================\n\n起源觉醒\nC级\nC+2000\n\n介绍：你的学习初步的完成，你体内的魔术回路基本完全觉醒了，能被授予刻印的已经被授予，算是一个接受学徒仰望，独当一面的魔术师了，\n魔术刻印乃魔术师传承给其徒弟或后代（通常同时具有两者身份）的魔术遗产结晶，里面包含固定着家族的特色魔术并且辅助其更好更快速的使用法术，\n这时候的魔术师根据其自身的根源与爱好还有魔术刻印的组合产生了很多种战斗方式。\n\n智力+2，耐力+2\n特性：属性提升，获得施法等级，起源觉醒（双特性）\n\n起源觉醒：所谓的“起源”可以说是自己灵魂的体现，也是自己天赋能力的所在，现在，你的起源觉醒了。\n你可以从以下起源中选择一项，来获得对应的所有好处。\n----------------------------------------------------------------------------------------------\n地：地属性拥有将能量与物质融为一体的天赋。这表现为你在神秘学上获得“附魔”和“创造”2个专业，当你施展法术时，如果该法术的专业具备这两个专业中的任何一个，则该法术的威力值提升6点。\n\n火：火属性拥有将能量凝聚造成直接或间接伤害的天赋。这表现为你在神秘学上获得“塑能”和“诅咒”2个专业。\n当你施展法术时，如果该法术的专业具备这两个专业中的任何一个，则该法术的威力值提升7点。\n\n风：风属性拥有使能量流动，转变，固定化的天赋。这表现为你在神秘学上获得“变化”和“结界”2个专业。\n当你施展法术时，如果该法术的专业具备这两个专业中的任何一个，则该法术的威力值提升7点。\n\n水：水属性拥有利用能量来进行感知和影响的天赋。这表现为你在神秘学上获得“精神”和“幻象”2个专业。\n当你施展法术时，如果该法术的专业具备这两个专业中的任何一个，则该法术的威力值提升7点。\n\n虚：虚属性拥有利用能量来创造魔力传递媒介的天赋。虚被认为是魔力的传播介质，没有这个要素的话魔术将无法成立。\n选择任意两个法术专业获得，你施展的法术若具备这两个专业中的任何一个，则该法术获得6DP内在加值。\n---------------------------------------------------\n\n## 迁移说明\n\n- 等级名：第 1 层 `魔术新手`，第 2 层 `起源觉醒`；特性名才是 `属性提升`、`获得施法等级`、`步入神秘`、`开通魔术回路` 等。\n- 属性提升：`attribute.intelligence.poolBonus.inner`、`attribute.stamina.poolBonus.inner`。\n- 步入神秘：`skill.occult.inner` +2。\n- 开通魔术回路：通过 `grantEnergyPool` 注册 `mana` 能量池（大小按智力 + 感知计算，恢复方式保留为文本）。\n- `获得施法等级`、专业选择、法术威力条件加值、生命值换魔力、传奇耐力*2 的能量池上限加值尚未自动化，对应特性先以空 `ops` 保留结构。",
       "_relativePath": "bloodline/origin-magician.md"
+    },
+    {
+      "id": "apprentice-shield-ring",
+      "name": "学徒护盾戒指",
+      "type": "item",
+      "levelMax": 1,
+      "rank": "无支线",
+      "price": "500",
+      "prerequisite": "无",
+      "summary": "魔力能量池不为空时，每回合开始自动获得 1 点不可叠加的点数护盾。",
+      "essence": "魔幻",
+      "tags": [
+        "装备",
+        "饰品",
+        "戒指",
+        "护盾",
+        "回合开始"
+      ],
+      "itemKind": "equipment",
+      "levels": [
+        {
+          "level": 1,
+          "name": "学徒护盾戒指",
+          "rank": "无支线",
+          "price": "500",
+          "features": [
+            {
+              "id": "apprentice-shield-turn-start",
+              "name": "魔力微盾",
+              "trigger": {
+                "condition": "onTurnStart"
+              },
+              "ops": [
+                {
+                  "op": "grantTempHealth",
+                  "value": 1,
+                  "onTrigger": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 学徒护盾戒指（origin 迁移）\n\n迁移自 `docs/Origin/资源列表/物品/饰品类/无支线/魔幻-戒指-学徒护盾戒指.txt`。\n\n## 原始正文\n\n学徒护盾戒指\n无支线\n500\n\n介绍：在某个魔法国度，法师公会为了保护尚未掌握护盾术的小学徒，\n创造出了这一戒指，能够为脆皮学徒提供一点微不足道的保护。\n\n效果：当你的魔力能量池不为空时，每回合开始时自动获得1点点数护盾。\n\n该护盾无法叠加。\n\n## 迁移说明\n\n- 接入战斗生命周期触发器 `onTurnStart`，每回合开始时自动执行 `grantTempHealth { target: self, value: 1 }`（临时生命与已有值取高，天然不叠加）。\n- “魔力能量池不为空”的前置条件判断暂未自动化，战斗中如魔力耗尽请由主持人/玩家注意。",
+      "_relativePath": "item/item-apprentice-shield-ring.md"
+    },
+    {
+      "id": "hemostatic-agent",
+      "name": "止血剂",
+      "type": "item",
+      "levelMax": 1,
+      "rank": "无支线",
+      "price": "300/1",
+      "prerequisite": "无",
+      "summary": "以一个迅捷动作注射，立刻减少 6 点流血点数。",
+      "essence": "科幻",
+      "tags": [
+        "消耗品",
+        "药剂",
+        "止血",
+        "流血"
+      ],
+      "itemKind": "consumable",
+      "actionCost": "swift",
+      "targetScope": "self",
+      "levels": [
+        {
+          "level": 1,
+          "name": "止血剂",
+          "rank": "无支线",
+          "price": "300/1",
+          "features": [
+            {
+              "id": "hemostatic-inject",
+              "name": "注射止血",
+              "ops": [
+                {
+                  "op": "removeBuff",
+                  "buffId": "bleeding",
+                  "stacks": 6
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 止血剂（origin 迁移）\n\n迁移自 `docs/Origin/资源列表/物品/消耗品类/药水、药剂、丹药/无支线/科幻-药剂-止血剂.txt`。\n\n## 原始正文\n\n止血剂\n无支线\n300/1\n\n介绍：自带便捷注射装置的注入式止血剂，能够快速愈合伤口，减缓出血。\n\n效果：以一个迅捷动作使用，向伤口周围进行一次注射，立刻减少6点流血点数。\n\n## 迁移说明\n\n- 消耗品配置：`actionCost: swift`、`targetScope: self`。\n- 减少 6 点流血点数：通过运行期 op `removeBuff { buffId: bleeding, stacks: 6 }` 实现。",
+      "_relativePath": "item/item-hemostatic-agent.md"
+    },
+    {
+      "id": "m1-garand",
+      "name": "M1加兰德步枪",
+      "type": "item",
+      "levelMax": 1,
+      "rank": "无支线",
+      "price": "500",
+      "prerequisite": "枪械3",
+      "summary": "二战经典半自动步枪，射程 40m、武器伤害 2L，换弹后下一次射击获得 2DP 士气加值。",
+      "essence": "科幻",
+      "tags": [
+        "武器",
+        "枪械",
+        "步枪",
+        "半自动"
+      ],
+      "itemKind": "equipment",
+      "levels": [
+        {
+          "level": 1,
+          "name": "M1加兰德步枪",
+          "rank": "无支线",
+          "price": "500",
+          "prerequisite": "枪械3",
+          "features": [
+            {
+              "id": "m1-garand-fire",
+              "name": "半自动射击",
+              "ops": [
+                {
+                  "op": "grantAttack",
+                  "attackId": "m1-garand",
+                  "name": "M1加兰德步枪",
+                  "attackType": "semi",
+                  "availableWhen": "装备 M1加兰德步枪（双手，步枪弹/8发）",
+                  "attr": "dexterity",
+                  "skill": "firearms",
+                  "rangeCells": 16,
+                  "damageType": "physical",
+                  "severity": "L",
+                  "actionCost": "standard",
+                  "targetScope": "enemy",
+                  "maxDamage": "default",
+                  "ammoDamage": 2,
+                  "note": "射程 40m，武器伤害 2L，特性【高速2】，需求弹药：步枪弹/8发（弹仓类武器）。"
+                }
+              ]
+            },
+            {
+              "id": "m1-garand-ping",
+              "name": "叮~",
+              "trigger": {
+                "condition": "换弹后下一次远程枪械攻击"
+              },
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "attack.m1-garand.bonuses.morale",
+                  "value": 2,
+                  "onTrigger": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# M1加兰德步枪（origin 迁移）\n\n迁移自 `docs/Origin/资源列表/物品/武器类/无支线/科技-M1加兰德步枪.txt`。\n\n## 原始正文\n\nM1加兰德步枪\n无支线\n500\n前提：枪械3\n武器伤害：2L\n分类：步枪\n\n介绍：2战时期美军大规模列装的半自动武器。实战表明，M1步枪是当时最好的战斗步枪之一。\n\n需求装备位：双手\n重量：3kg\n需求弹药：步枪弹/8发（弹仓类武器）\n射程：40m\n特性：【高速2】\n\n叮~：因为枪械换弹的声音及其悦耳。在换弹后，你的下一次远程枪械攻击获得2DP士气加值。\n\n## 迁移说明\n\n- 半自动射击：通过 `grantAttack` 注册到统一 `attacks[]`（`attackType: semi`、`attr: dexterity`、`skill: firearms`、`ammoDamage: 2`、`rangeCells: 16`、`severity: L`）。\n- 叮~：以触发特性形式挂在 `attack.m1-garand.bonuses.morale` +2，换弹后开启该触发即可生效。\n- 弹仓容量、重量与【高速2】特性保留在说明文本中。",
+      "_relativePath": "item/item-m1-garand.md"
+    },
+    {
+      "id": "winged-boots",
+      "name": "羽翼之靴",
+      "type": "item",
+      "levelMax": 1,
+      "rank": "无支线",
+      "price": "500",
+      "prerequisite": "无",
+      "summary": "侧边饰有两对小翅膀的皮革靴，穿戴后额外获得 5m 移动力。",
+      "essence": "特异",
+      "tags": [
+        "装备",
+        "鞋子",
+        "移动力"
+      ],
+      "itemKind": "equipment",
+      "levels": [
+        {
+          "level": 1,
+          "name": "羽翼之靴",
+          "rank": "无支线",
+          "price": "500",
+          "features": [
+            {
+              "id": "winged-boots-lightness",
+              "name": "轻盈",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "derivedDetail.movement.bonus.gear",
+                  "value": 5
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 羽翼之靴（origin 迁移）\n\n迁移自 `docs/Origin/资源列表/物品/盔甲类/无支线/特异-鞋子-羽翼之靴.txt`。\n\n## 原始正文\n\n羽翼之靴\n无支线\n500\n\n介绍：侧边装饰有两对小翅膀的靴子，外观是灰白色的染色皮革。附带有一些红色的小装饰。\n\n需求装备位：双脚\n特性：X\n\n轻盈：你额外获得5m移动力\n\n## 迁移说明\n\n- 轻盈：通过 `addBonus` 注入 `derivedDetail.movement.bonus.gear` +5。\n- 装备位限制（双脚）目前由角色卡人工管理。",
+      "_relativePath": "item/item-winged-boots.md"
     },
     {
       "id": "origin-minor-healing-potion",
@@ -1570,6 +2048,178 @@
       "_relativePath": "skill/origin-fireball.md"
     },
     {
+      "id": "guts",
+      "name": "毅力",
+      "type": "skill",
+      "levelMax": 1,
+      "rank": "C",
+      "price": "C+1000",
+      "prerequisite": "苍蓝星 2 级（正式猎人）",
+      "summary": "每长休一次，遭受足以致死的伤害时保留 1L 生命值继续行动。",
+      "essence": "特异",
+      "tags": [
+        "怪猎",
+        "苍蓝星技能树",
+        "生存",
+        "根性"
+      ],
+      "skillTree": "sapphire-star",
+      "levels": [
+        {
+          "level": 1,
+          "name": "毅力",
+          "rank": "C",
+          "price": "C+1000",
+          "features": [
+            {
+              "id": "guts-endure",
+              "name": "绝境留命",
+              "ops": []
+            }
+          ]
+        }
+      ],
+      "prose": "# 毅力（苍蓝星技能树）\n\n迁移自 `docs/Origin/资源列表/血统/血统-特异-苍蓝星.txt` 技能树部分。\n\n## 原始正文\n\n毅力\nC+1000\n介绍：即使是遭受了致命伤害，仍然可以继续行动。\n效果：每长休一次，在遭受一次足以致死的伤害时，保留1L生命值。\n此时在规则上视作受到伤害但是免除了一部分，因此可能造成昏厥。",
+      "_relativePath": "skill/sapphire-star/skill-guts.md"
+    },
+    {
+      "id": "material-gathering",
+      "name": "素材采集",
+      "type": "skill",
+      "levelMax": 1,
+      "rank": "D",
+      "price": "赠送",
+      "prerequisite": "开启苍蓝星技能树",
+      "summary": "击杀 BOSS 级非人类单位后可花费 10 分钟采集素材，用于抵扣怪物猎人系列武器与防具兑换分数。",
+      "essence": "特异",
+      "tags": [
+        "怪猎",
+        "苍蓝星技能树",
+        "素材",
+        "探索"
+      ],
+      "skillTree": "sapphire-star",
+      "levels": [
+        {
+          "level": 1,
+          "name": "素材采集",
+          "rank": "D",
+          "price": "赠送",
+          "features": [
+            {
+              "id": "material-gathering-carve",
+              "name": "尸体剥取",
+              "ops": []
+            }
+          ]
+        }
+      ],
+      "prose": "# 素材采集（苍蓝星技能树）\n\n迁移自 `docs/Origin/资源列表/血统/血统-特异-苍蓝星.txt` 技能树部分。\n\n## 原始正文\n\n素材采集（开启技能树时赠送）\n在击杀BOSS级别的非人类单位后，你可以花费10分钟在其尸体中采集素材。\n掷一个d100，若结果<=65则获得普通素材，若结果>65则获得稀有素材，>95则获得罕见素材\n这是一个机运骰\n采集到的素材可以在兑换《怪物猎人》系列的武器和防具时抵扣一定分数。\n·普通素材：1/50分\n·稀有素材：1/100分\n·罕见素材：1/500分\n注：素材无法直接兑换成分数，仅可进行抵扣。\n将采集的素材带回主神空间并不需要交税",
+      "_relativePath": "skill/sapphire-star/skill-material-gathering.md"
+    },
+    {
+      "id": "eldritch-blast",
+      "name": "魔能爆",
+      "type": "skill",
+      "levelMax": 1,
+      "rank": "无级别",
+      "price": "500",
+      "prerequisite": "神秘学3",
+      "summary": "零能耗塑能戏法，射出紫色能量射线，造成检定成功数点力场严重伤害。",
+      "essence": "魔幻",
+      "tags": [
+        "法术",
+        "塑能",
+        "远程",
+        "零能耗"
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "name": "魔能爆",
+          "rank": "无级别",
+          "price": "500",
+          "prerequisite": "神秘学3",
+          "features": [
+            {
+              "id": "learn-eldritch-blast",
+              "name": "掌握魔能爆",
+              "ops": [
+                {
+                  "op": "grantSpell",
+                  "spellId": "eldritch-blast",
+                  "name": "魔能爆",
+                  "spellType": "塑能",
+                  "availableWhen": "motion_verbal",
+                  "note": "射程：智力+神秘学(m)；对无阻挡目标进行远程施法检定，造成检定成功数点力场严重伤害。",
+                  "potency": 0,
+                  "cost": 0,
+                  "damageType": "energy",
+                  "severity": "L",
+                  "actionCost": "standard",
+                  "targetScope": "enemy",
+                  "maxDamage": "default"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 魔能爆（origin 迁移）\n\n迁移自 `docs/Origin/资源列表/法术/无级别/魔能爆.txt`。\n\n## 原始正文\n\n魔能爆\n无等级\n500\n前提：神秘学3\n\n介绍：魔能爆！神中神！\n\n法术专业：塑能\n施法成分：姿势/言语\n射程：智力+神秘学/m\n能耗：0\n威力：0\n\n效果：你对一个无阻挡的目标进行一次施法检定，这是一次远程攻击，造成检定成功数点立场严重伤害。视觉上这是一道紫色的射线。\n\n## 迁移说明\n\n- 通过 `grantSpell` 注册法术行，默认绑定 `magic` 魔力能量池（能耗 0、威力 0、伤害类型 `energy`、伤害等级 `L`）。\n- 动态公式射程（智力+神秘学 m）保留在 `note` 与正文中。",
+      "_relativePath": "skill/skill-eldritch-blast.md"
+    },
+    {
+      "id": "ray-of-frost",
+      "name": "冷冻射线",
+      "type": "skill",
+      "levelMax": 1,
+      "rank": "无级别",
+      "price": "500",
+      "prerequisite": "神秘学3",
+      "summary": "零能耗塑能戏法，凝聚蓝色寒冰光线射向目标，造成冻结严重伤害。",
+      "essence": "魔幻",
+      "tags": [
+        "法术",
+        "塑能",
+        "冰霜",
+        "零能耗"
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "name": "冷冻射线",
+          "rank": "无级别",
+          "price": "500",
+          "prerequisite": "神秘学3",
+          "features": [
+            {
+              "id": "learn-ray-of-frost",
+              "name": "掌握冷冻射线",
+              "ops": [
+                {
+                  "op": "grantSpell",
+                  "spellId": "ray-of-frost",
+                  "name": "冷冻射线",
+                  "spellType": "塑能",
+                  "availableWhen": "motion",
+                  "note": "射程：智力*5m；对直线无阻挡目标进行远程施法检定，造成冻结严重伤害。",
+                  "potency": 0,
+                  "cost": 0,
+                  "damageType": "cold",
+                  "severity": "L",
+                  "actionCost": "standard",
+                  "targetScope": "enemy",
+                  "maxDamage": "default"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 冷冻射线（origin 迁移）\n\n迁移自 `docs/Origin/资源列表/法术/无级别/冷冻射线.txt`。\n\n## 原始正文\n\n冷冻射线\n无等级\n500\n前提：神秘学3\n\n介绍：你凝聚出冰属性的魔力向前喷射\n\n法术专业：塑能\n施法成分：姿势\n射程：智力*5m\n能耗：0\n威力：0\n\n效果：你对一个直线连接无阻挡的目标进行一次施法检定，这是一次远程攻击。\n这使你在身前凝聚出一道大约一臂粗的蓝色光线，对命中的目标造成冻结严重伤害。\n\n## 迁移说明\n\n- 通过 `grantSpell` 注册法术行，默认绑定 `magic` 魔力能量池（能耗 0、威力 0、伤害类型 `cold`、伤害等级 `L`）。\n- 动态公式射程（智力*5m）与直线阻挡判定保留在 `note` 与正文中。",
+      "_relativePath": "skill/skill-ray-of-frost.md"
+    },
+    {
       "id": "skill-arcane-lance",
       "name": "星芒光枪",
       "type": "skill",
@@ -1998,6 +2648,36 @@
       "features": [],
       "prose": "# 样例半永久状态\n\n演示 `resources/buff/*.md` 的半永久（`semi_permanent`）模块化 Buff 模板。战斗结束时自动持久化至角色卡 `data.persistentBuffs[]`，在房间内移除或层数归零时同步更新角色卡持久化记录。`features` 现留空。",
       "_relativePath": "sample/sampleSemiPermanentBuff.md"
+    }
+  ],
+  "skillTrees": [
+    {
+      "id": "sapphire-star",
+      "name": "苍蓝星技能树",
+      "type": "skillTree",
+      "summary": "《怪物猎人世界》苍蓝星血统专属技能树，包含素材采集与毅力等猎人技艺。",
+      "tags": [
+        "怪猎",
+        "猎人",
+        "技能树"
+      ],
+      "nodes": [
+        {
+          "skillId": "material-gathering",
+          "rank": "D",
+          "requiredLevel": 1,
+          "free": true,
+          "note": "开启苍蓝星技能树时免费赠送。"
+        },
+        {
+          "skillId": "guts",
+          "rank": "C",
+          "requiredLevel": 2,
+          "note": "达到 2 级正式猎人（C 级）后可兑换学习。"
+        }
+      ],
+      "prose": "# 苍蓝星技能树\n\n由血统 [bloodline-sapphire-star.md](../../bloodline/bloodline-sapphire-star.md) 解锁的专属技能树。\n\n- **D 级**：素材采集（开启技能树时赠送）\n- **C 级**：毅力（C+1000）",
+      "_relativePath": "skill/sapphire-star/skilltree-sapphire-star.md"
     }
   ],
   "samples": [

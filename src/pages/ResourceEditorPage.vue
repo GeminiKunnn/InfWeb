@@ -87,6 +87,7 @@ const FALLBACK_SCHEMA = {
     { op: 'dealDamage', phase: 'runtime', label: '固定伤害 (dealDamage)', allowInNested: true, allowInBuff: true },
   ],
   buffs: [],
+  skillTrees: [],
   existingResources: [],
   sampleTemplates: [],
 };
@@ -164,6 +165,10 @@ const canonicalFilename = computed(() => buildCanonicalFilename(draft.value.type
 const targetRelativePath = computed(() => {
   if (editTargetMode.value === 'sample' && sampleFilename.value) {
     return `resources/sample/${sampleFilename.value}`;
+  }
+  const treeId = String(draft.value.skillTree || '').trim();
+  if (draft.value.type === 'skill' && treeId) {
+    return `resources/skill/${treeId}/${canonicalFilename.value}`;
   }
   return `resources/${draft.value.type}/${canonicalFilename.value}`;
 });
@@ -448,9 +453,12 @@ onMounted(fetchSchema);
     </p>
   </header>
 
-  <!-- 共享 datalist（Buff 选择建议） -->
+  <!-- 共享 datalist（Buff 与技能树选择建议） -->
   <datalist id="editor-buffs">
     <option v-for="b in schema.buffs" :key="b.id" :value="b.id">{{ b.name }}（{{ b.persistence }}）</option>
+  </datalist>
+  <datalist id="editor-skill-trees">
+    <option v-for="t in schema.skillTrees" :key="t.id" :value="t.id">{{ t.name }}</option>
   </datalist>
 
   <div class="adv-editor-page">
@@ -637,7 +645,7 @@ onMounted(fetchSchema);
         </label>
       </div>
 
-      <div class="adv-form-grid two">
+      <div class="adv-form-grid three">
         <label class="adv-field">
           <span>一句话简介 summary</span>
           <input v-model="draft.summary" class="adv-input" type="text" placeholder="用于资源目录列表和详情导语展示" />
@@ -645,6 +653,16 @@ onMounted(fetchSchema);
         <label class="adv-field">
           <span>标签 tags（逗号或空格分隔）</span>
           <input v-model="draft.tagsText" class="adv-input" type="text" placeholder="例如：塑能, 火焰, 远程" />
+        </label>
+        <label v-if="draft.type !== 'buff' && draft.type !== 'item'" class="adv-field">
+          <span>{{ draft.type === 'skill' ? '所属技能树 skillTree（留空=普通技能）' : '关联技能树 skillTree（可选）' }}</span>
+          <input
+            v-model="draft.skillTree"
+            class="adv-input"
+            type="text"
+            list="editor-skill-trees"
+            :placeholder="draft.type === 'skill' ? '留空存至 skill/，填树 ID 存至 skill/<treeId>/' : '例如 sapphire-star'"
+          />
         </label>
       </div>
     </section>

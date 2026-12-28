@@ -263,6 +263,12 @@ function buildLiveSchema() {
       persistence: b.persistence,
       maxStacks: b.maxStacks ?? null,
     })),
+    skillTrees: (s.skillTrees || []).map((t) => ({
+      id: t.id,
+      name: t.name,
+      summary: t.summary || '',
+      nodes: deepClone(t.nodes || []),
+    })),
     existingResources,
     sampleTemplates,
   };
@@ -495,7 +501,10 @@ export const handlers = {
     }
 
     const filename = `${def.type}-${def.id}.md`;
-    const relativePath = `${def.type}/${filename}`;
+    const treeSubdir = def.type === 'skill' && typeof def.skillTree === 'string' && def.skillTree.trim()
+      ? `skill/${def.skillTree.trim()}`
+      : def.type;
+    const relativePath = `${treeSubdir}/${filename}`;
     const list = def.type === 'buff' ? s.buffs : s.resources;
     const existingIdx = list.findIndex(
       (item) => item.id === def.id && !String(item._relativePath || '').startsWith('sample/'),
@@ -533,6 +542,31 @@ export const handlers = {
     const found = s.buffs.find((b) => b.id === id);
     if (!found) throw err(404, 'NOT_FOUND', 'Buff not found');
     return { version: s.resourceVersion, buff: stripInternalPath(deepClone(found)) };
+  },
+
+  listSkillTrees() {
+    const s = getMockState();
+    return {
+      version: s.resourceVersion,
+      skillTrees: (s.skillTrees || []).map(stripPublicResource),
+    };
+  },
+
+  getSkillTree(id) {
+    const s = getMockState();
+    const found = (s.skillTrees || []).find((t) => t.id === id);
+    if (!found) throw err(404, 'NOT_FOUND', 'SkillTree not found');
+    const skills = (found.nodes || [])
+      .map((node) => {
+        const skill = s.resources.find((r) => r.id === node.skillId);
+        return skill ? { ...stripPublicResource(deepClone(skill)), treeNode: deepClone(node) } : null;
+      })
+      .filter(Boolean);
+    return {
+      version: s.resourceVersion,
+      skillTree: stripInternalPath(deepClone(found)),
+      skills,
+    };
   },
 
   // ---------------- Rooms & Exploration ----------------

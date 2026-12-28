@@ -45,6 +45,12 @@ describe('display 分支纯前端模拟后端 (mock-backend)', () => {
 
     const detail = await api.resources.get('demo-skill');
     expect(detail.resource.name).toBe('演示技能');
+
+    const trees = await api.resources.skillTrees();
+    expect(trees.skillTrees.some((t) => t.id === 'sapphire-star')).toBe(true);
+    const treeDetail = await api.resources.getSkillTree('sapphire-star');
+    expect(treeDetail.skillTree.name).toBe('苍蓝星技能树');
+    expect(treeDetail.skills.map((s) => s.id)).toEqual(['material-gathering', 'guts']);
   });
 
   it('支持房间列表、地图 Blob、遭遇初始化、战斗结算、共享掷骰与控制台', async () => {

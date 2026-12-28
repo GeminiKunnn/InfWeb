@@ -55,6 +55,10 @@ export async function mockApiTransport(rawPath, options = {}) {
   if (method === 'GET' && (m = /^\/api\/resources\/sample\/([^/]+)$/.exec(pathname))) {
     return handlers.getSampleByFilename(dec(m[1]));
   }
+  if (method === 'GET' && pathname === '/api/resources/skill-trees') return handlers.listSkillTrees();
+  if (method === 'GET' && (m = /^\/api\/resources\/skill-trees\/([^/]+)$/.exec(pathname))) {
+    return handlers.getSkillTree(dec(m[1]));
+  }
   if (method === 'GET' && pathname === '/api/resources/buffs') return handlers.listBuffs();
   if (method === 'GET' && (m = /^\/api\/resources\/buffs\/([^/]+)$/.exec(pathname))) {
     return handlers.getBuff(dec(m[1]));

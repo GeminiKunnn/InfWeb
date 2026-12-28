@@ -125,6 +125,7 @@ export function createEmptyLevel(levelNumber = 1) {
     rank: '',
     price: '',
     prerequisite: '',
+    skillTree: '',
     summary: '',
     features: [createEmptyFeature(1, `lv${levelNumber}-feature`)],
   };
@@ -153,6 +154,7 @@ export function createEmptyDraft(type = 'skill') {
     rank: '',
     price: '',
     prerequisite: '',
+    skillTree: '',
     summary: '',
     tagsText: '',
     // hierarchy
@@ -378,6 +380,7 @@ export function buildFrontMatterObject(draft) {
   if (cleanText(draft.rank)) obj.rank = cleanText(draft.rank);
   if (cleanText(draft.price)) obj.price = cleanText(draft.price);
   if (cleanText(draft.prerequisite)) obj.prerequisite = cleanText(draft.prerequisite);
+  if (cleanText(draft.skillTree)) obj.skillTree = cleanText(draft.skillTree);
   if (cleanText(draft.summary)) obj.summary = cleanText(draft.summary);
   if (tags.length) obj.tags = tags;
 
@@ -572,6 +575,7 @@ export function draftFromResourceDefinition(def) {
   draft.rank = def.rank || '';
   draft.price = def.price != null ? String(def.price) : '';
   draft.prerequisite = def.prerequisite || '';
+  draft.skillTree = def.skillTree || '';
   draft.summary = def.summary || '';
   draft.tagsText = Array.isArray(def.tags) ? def.tags.join(', ') : '';
   draft.prose = def.prose || '';

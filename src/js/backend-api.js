@@ -238,6 +238,14 @@ export const api = {
       auth: false,
       headers: etag ? { 'If-None-Match': etag } : {},
     }),
+    skillTrees: (etag) => apiFetch('/api/resources/skill-trees', {
+      auth: false,
+      headers: etag ? { 'If-None-Match': etag } : {},
+    }),
+    getSkillTree: (treeId, etag) => apiFetch(`/api/resources/skill-trees/${enc(treeId)}`, {
+      auth: false,
+      headers: etag ? { 'If-None-Match': etag } : {},
+    }),
     get: (resourceId, etag) => apiFetch(`/api/resources/${enc(resourceId)}`, {
       auth: false,
       headers: etag ? { 'If-None-Match': etag } : {},
