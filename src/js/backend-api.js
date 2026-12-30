@@ -218,6 +218,11 @@ export const api = {
     list: () => apiFetch('/api/characters'),
     create: (data) => apiFetch('/api/characters', { method: 'POST', body: data }),
     get: (characterId) => apiFetch(`/api/characters/${enc(characterId)}`),
+    put: (characterId, body) => apiFetch(`/api/characters/${enc(characterId)}`, { method: 'PUT', body }),
+    patch: (characterId, body) => apiFetch(`/api/characters/${enc(characterId)}`, { method: 'PATCH', body }),
+    purchase: (characterId, body) => apiFetch(`/api/characters/${enc(characterId)}/purchase`, {
+      method: 'POST', body,
+    }),
     remove: (characterId) => apiFetch(`/api/characters/${enc(characterId)}`, { method: 'DELETE' }),
   },
 
@@ -243,6 +248,14 @@ export const api = {
       headers: etag ? { 'If-None-Match': etag } : {},
     }),
     getSkillTree: (treeId, etag) => apiFetch(`/api/resources/skill-trees/${enc(treeId)}`, {
+      auth: false,
+      headers: etag ? { 'If-None-Match': etag } : {},
+    }),
+    commonFeatures: (etag) => apiFetch('/api/resources/common-features', {
+      auth: false,
+      headers: etag ? { 'If-None-Match': etag } : {},
+    }),
+    getCommonFeature: (cfId, etag) => apiFetch(`/api/resources/common-features/${enc(cfId)}`, {
       auth: false,
       headers: etag ? { 'If-None-Match': etag } : {},
     }),
@@ -372,6 +385,10 @@ export const api = {
     placeCombatant: (encounterId, actorId, body) => apiFetch(
       `/api/encounters/${enc(encounterId)}/combatants/${enc(actorId)}/position`,
       { method: 'PUT', body },
+    ),
+    setCombatantElevation: (encounterId, actorId, body) => apiFetch(
+      `/api/encounters/${enc(encounterId)}/combatants/${enc(actorId)}/elevation`,
+      { method: 'PATCH', body },
     ),
     startCombat: (encounterId, revision) => apiFetch(
       `/api/encounters/${enc(encounterId)}/start`,

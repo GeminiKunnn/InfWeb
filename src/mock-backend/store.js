@@ -5,7 +5,7 @@
 import seedResources from './seed-resources.json';
 import seedRooms from './seed-rooms.json';
 
-const STORAGE_KEY = 'infweb.display.mockState.v2';
+const STORAGE_KEY = 'infweb.display.mockState.v3';
 
 let state = null;
 
@@ -44,6 +44,7 @@ function buildInitialState() {
     resources: deepClone(seedResources.resources || []),
     buffs: deepClone(seedResources.buffs || []),
     skillTrees: deepClone(seedResources.skillTrees || []),
+    commonFeatures: deepClone(seedResources.commonFeatures || []),
     samples: deepClone(seedResources.samples || []),
   };
 }

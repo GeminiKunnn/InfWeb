@@ -17,6 +17,7 @@ const isOwner = computed(() => !!(
 const encounters = ref([]);
 const loading = ref(false);
 const error = ref('');
+const collapsed = ref(false);
 let loadSequence = 0;
 
 async function loadHistory() {
@@ -61,41 +62,51 @@ function refreshHistory() {
 <template>
   <section v-if="room" class="adv-panel adv-history-panel">
     <div class="adv-panel-head">
-      <div>
-        <h2>遭遇历史 <small>{{ encounters.length }} 条</small></h2>
-        <p class="adv-hint">
-          {{ isOwner
-            ? '包括进行中与已结束的遭遇、参战者与奖励配置；初始化草稿不会出现在历史里。'
-            : '包括进行中与已结束的遭遇与参战者记录。' }}
-        </p>
-      </div>
+      <button
+        type="button"
+        class="adv-collapse-toggle"
+        :aria-expanded="!collapsed"
+        @click="collapsed = !collapsed"
+      >
+        <span class="adv-editor-chevron">{{ collapsed ? '▸' : '▾' }}</span>
+        <div>
+          <h2>遭遇历史 <small>{{ encounters.length }} 条</small></h2>
+          <p class="adv-hint">
+            {{ isOwner
+              ? '包括进行中与已结束的遭遇、参战者与奖励配置；初始化草稿不会出现在历史里。'
+              : '包括进行中与已结束的遭遇与参战者记录。' }}
+          </p>
+        </div>
+      </button>
       <button type="button" class="adv-btn ghost small" :disabled="loading" @click="refreshHistory">
         {{ loading ? '加载中…' : '刷新遭遇历史' }}
       </button>
     </div>
-    <p v-if="error" class="adv-alert adv-alert-error">{{ error }}</p>
-    <div v-if="loading && !encounters.length" class="adv-state-box">正在读取遭遇历史…</div>
-    <div v-else-if="!encounters.length" class="adv-state-box">暂无遭遇历史。</div>
-    <div v-else class="adv-history-list">
-      <article v-for="encounter in encounters" :key="encounter.id" class="adv-history-item">
-        <div class="adv-history-head">
-          <b>{{ encounter.name }}</b>
-          <span class="adv-badge" :class="isActiveEncounter(encounter) ? 'adv-badge-danger' : ''">
-            {{ isActiveEncounter(encounter) ? '进行中' : '已结束' }}
-          </span>
-          <span v-if="encounter.outcome" class="adv-badge">
-            {{ OUTCOME_LABELS[encounter.outcome] || encounter.outcome }}
-          </span>
-          <span class="adv-hint">第 {{ encounter.round }} 轮 · 创建于 {{ formatDateText(encounter.createdAt) }}</span>
-        </div>
-        <p class="adv-hint">
-          遭遇 ID：<code>{{ encounter.id }}</code> · 参战者 {{ (encounter.combatants || []).length }} 个
-          <template v-if="encounter.endedAt"> · 结束于 {{ formatDateText(encounter.endedAt) }}</template>
-        </p>
-        <p v-if="isOwner && encounter.reward" class="adv-hint">
-          奖励配置：{{ rewardSummaryText(encounter.reward) }}
-        </p>
-      </article>
-    </div>
+    <template v-if="!collapsed">
+      <p v-if="error" class="adv-alert adv-alert-error">{{ error }}</p>
+      <div v-if="loading && !encounters.length" class="adv-state-box">正在读取遭遇历史…</div>
+      <div v-else-if="!encounters.length" class="adv-state-box">暂无遭遇历史。</div>
+      <div v-else class="adv-history-list">
+        <article v-for="encounter in encounters" :key="encounter.id" class="adv-history-item">
+          <div class="adv-history-head">
+            <b>{{ encounter.name }}</b>
+            <span class="adv-badge" :class="isActiveEncounter(encounter) ? 'adv-badge-danger' : ''">
+              {{ isActiveEncounter(encounter) ? '进行中' : '已结束' }}
+            </span>
+            <span v-if="encounter.outcome" class="adv-badge">
+              {{ OUTCOME_LABELS[encounter.outcome] || encounter.outcome }}
+            </span>
+            <span class="adv-hint">第 {{ encounter.round }} 轮 · 创建于 {{ formatDateText(encounter.createdAt) }}</span>
+          </div>
+          <p class="adv-hint">
+            遭遇 ID：<code>{{ encounter.id }}</code> · 参战者 {{ (encounter.combatants || []).length }} 个
+            <template v-if="encounter.endedAt"> · 结束于 {{ formatDateText(encounter.endedAt) }}</template>
+          </p>
+          <p v-if="isOwner && encounter.reward" class="adv-hint">
+            奖励配置：{{ rewardSummaryText(encounter.reward) }}
+          </p>
+        </article>
+      </div>
+    </template>
   </section>
 </template>

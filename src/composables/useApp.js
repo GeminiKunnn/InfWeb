@@ -20,6 +20,7 @@ const state = reactive({
   screen: 'landing', // 主页面 / 应用
   page: 'changelog',
   activeChar: null,
+  purchaseCharacterId: '',
   sidebarCollapsed: false,
   userMenuOpen: false,
 });
@@ -98,6 +99,9 @@ function toggleUserMenu() {
 function setActiveChar(id) {
   state.activeChar = id;
 }
+function setPurchaseCharacter(id) {
+  state.purchaseCharacterId = id ? String(id) : '';
+}
 function setScreen(screen) {
   state.screen = screen;
 }
@@ -113,6 +117,7 @@ export function useApp() {
     toggleSidebar,
     toggleUserMenu,
     setActiveChar,
+    setPurchaseCharacter,
     setScreen,
   };
 }

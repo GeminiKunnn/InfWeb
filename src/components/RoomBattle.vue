@@ -12,16 +12,24 @@ import {
   canActAsCurrent,
   chebyshevDistance,
   cloneReward,
+  combatantDistance,
   diceRollInputSummary,
   diceRollModeLabel,
   diceRollTitle,
+  elevationFillColor,
   emptyReward,
+  footprintDistanceToCell,
+  footprintSummary,
+  formatDistanceLabel,
   friendlyError,
   isActionCostAvailable,
   isAttackTargetAllowed,
   isCombatantPlaced,
+  isFootprintInsideMap,
+  occupiedCellsFor,
   OUTCOME_LABELS,
   parseAttackKey,
+  resolveCombatantFootprint,
   RULEBOOK_COMBAT_ACTIONS,
   TARGET_SCOPE_LABELS,
   TEAM_LABELS,
@@ -54,6 +62,8 @@ const active = computed(() => (current.value ? current.value.activeEncounter : n
 const setup = computed(() => (isOwner.value && current.value ? current.value.setupEncounter : null));
 const activeMap = computed(() => (active.value ? active.value.map : null));
 const setupMap = computed(() => (setup.value ? setup.value.map : null));
+const activeGridScale = computed(() => (activeMap.value?.gridScale === 2 ? 2 : 1));
+const setupGridScale = computed(() => (setupMap.value?.gridScale === 2 ? 2 : 1));
 const activeCombatants = computed(() => (
   Array.isArray(active.value?.combatants) ? active.value.combatants : []
 ));
@@ -80,9 +90,30 @@ const selectedAttack = computed(() => (
 ));
 const selectedAttackCost = computed(() => selectedAttack.value?.actionCost || 'standard');
 const selectedAttackScope = computed(() => selectedAttack.value?.targetScope || 'any');
-const selectedAttackTargetMode = computed(() => (
-  selectedAttack.value?.targetMode === 'cell' ? 'cell' : 'unit'
+const selectedAttackAoeRadius = computed(() => (
+  Number.isInteger(selectedAttack.value?.aoeRadius) && selectedAttack.value.aoeRadius >= 1
+    ? selectedAttack.value.aoeRadius
+    : 0
 ));
+const selectedAttackTargetMode = computed(() => (
+  selectedAttackAoeRadius.value >= 1 || selectedAttack.value?.targetMode === 'cell' ? 'cell' : 'unit'
+));
+const aoePreviewTargets = computed(() => {
+  if (selectedAttackTargetMode.value !== 'cell' || !attackForm.targetCell || !currentCombatant.value) return [];
+  const radius = selectedAttackAoeRadius.value;
+  const scope = selectedAttackScope.value;
+  const scale = activeGridScale.value;
+  return activeCombatants.value.filter((c) => {
+    if (c.dead || !isCombatantPlaced(c)) return false;
+    const distSub = footprintDistanceToCell(c, attackForm.targetCell, scale);
+    if (distSub === null || distSub > radius * scale) return false;
+    const same = c.actorId === currentCombatant.value.actorId;
+    if (scope === 'self') return same;
+    if (scope === 'enemy') return !same && c.team !== currentCombatant.value.team;
+    if (scope === 'ally') return c.team === currentCombatant.value.team;
+    return true;
+  });
+});
 const canUseSelectedAttack = computed(() => isActionCostAvailable(available.value, selectedAttackCost.value));
 const attackConversionHint = computed(() => actionConversionHint(actions.value, selectedAttackCost.value));
 const attackTargets = computed(() => activeCombatants.value.filter((c) => (
@@ -93,11 +124,15 @@ const selectedTargetCombatant = computed(() => (
 ));
 const selectedTargetDistance = computed(() => {
   if (!currentCombatant.value || !isCombatantPlaced(currentCombatant.value)) return null;
+  const scale = activeGridScale.value;
   if (selectedAttackTargetMode.value === 'cell') {
-    return attackForm.targetCell ? chebyshevDistance(currentCombatant.value, attackForm.targetCell) : null;
+    if (!attackForm.targetCell) return null;
+    const sub = footprintDistanceToCell(currentCombatant.value, attackForm.targetCell, scale);
+    return sub === null ? null : sub / scale;
   }
   if (!selectedTargetCombatant.value || !isCombatantPlaced(selectedTargetCombatant.value)) return null;
-  return chebyshevDistance(currentCombatant.value, selectedTargetCombatant.value);
+  const dist = combatantDistance(currentCombatant.value, selectedTargetCombatant.value, scale);
+  return dist ? dist.meters : null;
 });
 const currentActorPools = computed(() => (
   Array.isArray(currentActor.value?.state?.energyPools) ? currentActor.value.state.energyPools : []
@@ -156,6 +191,66 @@ const lastRollResult = computed(() => (
 const setupTokens = computed(() => tokenLayout(setupCombatants.value, setupMap.value));
 const activeTokens = computed(() => tokenLayout(activeCombatants.value, activeMap.value));
 
+function elevationCellsFor(map) {
+  if (!map || !map.elevation || typeof map.elevation !== 'object') return [];
+  const width = Math.max(1, map.widthCells);
+  const height = Math.max(1, map.heightCells);
+  const out = [];
+  for (const [key, rawVal] of Object.entries(map.elevation)) {
+    const val = toInteger(rawVal, 0);
+    if (val === 0) continue;
+    const parts = key.split(',').map(Number);
+    if (parts.length !== 2 || !Number.isInteger(parts[0]) || !Number.isInteger(parts[1])) continue;
+    const [x, y] = parts;
+    if (x < 0 || y < 0 || x >= width || y >= height) continue;
+    out.push({
+      key,
+      x,
+      y,
+      val,
+      style: {
+        left: `${(x / width) * 100}%`,
+        top: `${(y / height) * 100}%`,
+        width: `${100 / width}%`,
+        height: `${100 / height}%`,
+        backgroundColor: elevationFillColor(val),
+      },
+    });
+  }
+  return out;
+}
+
+const setupElevationCells = computed(() => elevationCellsFor(setupMap.value));
+const activeElevationCells = computed(() => elevationCellsFor(activeMap.value));
+
+const draggingCombatant = computed(() => {
+  if (!draggingActorId.value) return null;
+  const list = setup.value ? setupCombatants.value : activeCombatants.value;
+  return list.find((c) => c.actorId === draggingActorId.value) || null;
+});
+
+function dragPreviewFor(map) {
+  if (!map || !dragOverCell.value) return { cells: [], invalid: false };
+  const scale = map.gridScale === 2 ? 2 : 1;
+  const fp = draggingCombatant.value
+    ? resolveCombatantFootprint(draggingCombatant.value, scale)
+    : [{ dx: 0, dy: 0 }];
+  const invalid = !isFootprintInsideMap(dragOverCell.value, fp, map);
+  const width = Math.max(1, map.widthCells);
+  const height = Math.max(1, map.heightCells);
+  const cells = fp
+    .map((c) => ({ x: dragOverCell.value.x + c.dx, y: dragOverCell.value.y + c.dy }))
+    .filter((c) => c.x >= 0 && c.y >= 0 && c.x < width && c.y < height)
+    .map((c) => ({
+      key: `${c.x},${c.y}`,
+      style: cellBoxStyle(map, c),
+    }));
+  return { cells, invalid };
+}
+
+const setupDragPreview = computed(() => dragPreviewFor(setupMap.value));
+const activeDragPreview = computed(() => dragPreviewFor(activeMap.value));
+
 function canvasStyleFor(map) {
   if (!map) return {};
   const width = Math.max(1, map.widthCells);
@@ -173,6 +268,7 @@ function tokenLayout(list, map) {
   if (!map) return [];
   const width = Math.max(1, map.widthCells);
   const height = Math.max(1, map.heightCells);
+  const scale = map.gridScale === 2 ? 2 : 1;
   const offsets = [
     [0, 0], [0.24, 0.14], [-0.24, 0.14], [0.14, -0.24], [-0.14, -0.24],
   ];
@@ -185,20 +281,33 @@ function tokenLayout(list, map) {
       x = dragOverCell.value.x;
       y = dragOverCell.value.y;
     }
-    const key = `${x},${y}`;
+    const fp = resolveCombatantFootprint(combatant, scale);
+    const cells = occupiedCellsFor(combatant, scale, { x, y });
+    const avgX = cells.reduce((sum, c) => sum + c.x + 0.5, 0) / Math.max(1, cells.length);
+    const avgY = cells.reduce((sum, c) => sum + c.y + 0.5, 0) / Math.max(1, cells.length);
+    const key = `${avgX.toFixed(2)},${avgY.toFixed(2)}`;
     if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push({ combatant, x, y });
+    groups.get(key).push({ combatant, x, y, fp, cells, avgX, avgY });
   }
   const tokens = [];
   for (const group of groups.values()) {
-    group.forEach(({ combatant, x, y }, index) => {
+    group.forEach(({ combatant, x, y, fp, cells, avgX, avgY }, index) => {
       const offset = offsets[index % offsets.length];
       tokens.push({
         ...combatant,
+        z: Number.isInteger(combatant.z) ? combatant.z : 0,
+        footprint: fp,
+        occupiedCells: cells.map((c) => ({
+          key: `${combatant.id}:${c.x},${c.y}`,
+          x: c.x,
+          y: c.y,
+          style: cellBoxStyle(map, c),
+        })),
+        isMultiCell: cells.length > 1,
         stackIndex: index,
         stackCount: group.length,
-        leftPct: ((x + 0.5 + offset[0]) / width) * 100,
-        topPct: ((y + 0.5 + offset[1]) / height) * 100,
+        leftPct: ((avgX + offset[0]) / width) * 100,
+        topPct: ((avgY + offset[1]) / height) * 100,
       });
     });
   }
@@ -594,10 +703,27 @@ async function submitStartCombat() {
 async function saveSetupPosition(combatant, x, y) {
   if (!setup.value || !isOwner.value) return;
   if (combatant.x === x && combatant.y === y) return;
+  const fp = resolveCombatantFootprint(combatant, setupGridScale.value);
+  if (!isFootprintInsideMap({ x, y }, fp, setupMap.value)) {
+    localError.value = `${combatant.name} 的占位形状超出地图边界，请往内侧拖动。`;
+    return;
+  }
   const encounterId = setup.value.id;
   await mutateRoom('调整初始位置', ({ revision }) => (
     api.rooms.placeCombatant(encounterId, combatant.actorId, { revision, x, y })
   ), { successMessage: `${combatant.name} 的初始位置已保存。` });
+}
+
+async function adjustCombatantElevation(combatant, nextZ) {
+  localError.value = '';
+  const enc = active.value || setup.value;
+  if (!enc || !combatant) return;
+  const clamped = Math.max(-99, Math.min(99, toInteger(nextZ, 0)));
+  if (clamped === (Number.isInteger(combatant.z) ? combatant.z : 0)) return;
+  const encounterId = enc.id;
+  await mutateRoom('调整单位高度', ({ revision }) => (
+    api.rooms.setCombatantElevation(encounterId, combatant.actorId, { revision, z: clamped })
+  ), { successMessage: `${combatant.name} 的高度已调整为 ${clamped >= 0 ? `+${clamped}` : clamped} 米。` });
 }
 
 async function addSetupCharacter(actor) {
@@ -678,9 +804,16 @@ async function submitMove(combatant, x, y) {
     localError.value = '请把图标拖到不同的格子。';
     return;
   }
-  const distanceCells = chebyshevDistance(combatant, { x, y });
-  if (distanceCells > toInteger(combatant.movementCells, 0)) {
-    localError.value = `目标距离 ${distanceCells} 格，超过移动力 ${combatant.movementCells} 格，请重新拖动。`;
+  const scale = activeGridScale.value;
+  const fp = resolveCombatantFootprint(combatant, scale);
+  if (!isFootprintInsideMap({ x, y }, fp, activeMap.value)) {
+    localError.value = `${combatant.name} 的占位形状超出地图边界，请往内侧拖动。`;
+    return;
+  }
+  const distanceSubCells = Math.max(Math.abs(combatant.x - x), Math.abs(combatant.y - y));
+  const maxMoveSubCells = toInteger(combatant.movementCells, 0) * scale;
+  if (distanceSubCells > maxMoveSubCells) {
+    localError.value = `目标距离 ${formatDistanceLabel(distanceSubCells / scale, scale)}，超过移动力 ${formatDistanceLabel(combatant.movementCells, scale)}，请重新拖动。`;
     return;
   }
   const encounterId = active.value.id;
@@ -734,6 +867,32 @@ async function submitAttack() {
   if (!canUseSelectedAttack.value) {
     const costLabel = ACTION_COST_LABELS[selectedAttackCost.value] || selectedAttackCost.value;
     localError.value = `本回合已没有可用的${costLabel}来执行该攻击。`;
+    return;
+  }
+  if (selectedAttackTargetMode.value === 'cell') {
+    if (!attackForm.targetCell) {
+      localError.value = '请在战斗地图上点击目标格子（范围效果中心落点）。';
+      return;
+    }
+    const parsed = parseAttackKey(attackForm.attackKey);
+    const encounterId = active.value.id;
+    const actorId = currentCombatant.value.actorId;
+    const response = await mutateRoom('范围效果（AoE）结算', ({ revision }) => (
+      api.rooms.attack(encounterId, {
+        revision,
+        actorId,
+        targetX: attackForm.targetCell.x,
+        targetY: attackForm.targetCell.y,
+        attackKind: parsed.attackKind,
+        attackId: parsed.attackId,
+      })
+    ), { successMessage: '范围效果（AoE）已结算，完整结果见右侧「结算记录」。' });
+    if (response) {
+      moveMode.value = false;
+      const from = response.result && response.result.convertedFrom;
+      conversionNote.value = from
+        ? `本次攻击由「${TURN_ACTION_LABELS[from] || from}」动作转化。` : '';
+    }
     return;
   }
   if (!attackForm.targetActorId) {
@@ -947,6 +1106,38 @@ async function saveEncounterEdit() {
               </div>
               <div class="adv-map-gridlines"></div>
 
+              <!-- 地图格子海拔只读标注层 -->
+              <div
+                v-for="ec in setupElevationCells"
+                :key="ec.key"
+                class="adv-map-elev-cell"
+                :style="ec.style"
+              >
+                <span>{{ ec.val > 0 ? `+${ec.val}` : ec.val }}</span>
+              </div>
+
+              <!-- 多格 / 不规则单位占位色块层 -->
+              <template v-for="token in setupTokens" :key="`fp-${token.id}`">
+                <div
+                  v-for="cell in token.occupiedCells"
+                  :key="cell.key"
+                  class="adv-unit-cell"
+                  :class="{
+                    enemy: token.team === 'enemy',
+                    neutral: token.team === 'neutral',
+                    dead: token.dead,
+                  }"
+                  :style="{
+                    ...cell.style,
+                    '--token-color': token.color || (token.team === 'enemy' ? '#e5574f' : '#6f8dff'),
+                  }"
+                  draggable="true"
+                  @dragstart="onTokenDragStart(token, $event)"
+                  @dragend="onTokenDragEnd"
+                  @click.stop
+                ></div>
+              </template>
+
               <div
                 v-for="token in setupTokens"
                 :key="token.id"
@@ -964,7 +1155,7 @@ async function saveEncounterEdit() {
                   top: `${token.topPct}%`,
                   '--token-color': token.color || (token.team === 'enemy' ? '#e5574f' : '#6f8dff'),
                 }"
-                :title="`${token.name}（${TEAM_LABELS[token.team] || token.team}）· 拖动调整初始位置`"
+                :title="`${token.name}（${TEAM_LABELS[token.team] || token.team} · H${token.z >= 0 ? '+' : ''}${token.z}m · ${footprintSummary(token.footprint)}）· 拖动调整初始位置`"
                 draggable="true"
                 @dragstart="onTokenDragStart(token, $event)"
                 @dragend="onTokenDragEnd"
@@ -972,10 +1163,17 @@ async function saveEncounterEdit() {
               >
                 <span class="adv-token-icon">{{ token.icon || token.name.slice(0, 1) }}</span>
                 <span class="adv-token-name">{{ token.name }}</span>
+                <span v-if="token.z !== 0" class="adv-token-height">H{{ token.z > 0 ? `+${token.z}` : token.z }}</span>
                 <span v-if="token.stackCount > 1" class="adv-token-stack">{{ token.stackCount }}</span>
               </div>
 
-              <div v-if="dragOverCell" class="adv-drop-cell" :style="cellBoxStyle(setupMap, dragOverCell)"></div>
+              <div
+                v-for="preview in setupDragPreview.cells"
+                :key="`dp-${preview.key}`"
+                class="adv-drop-cell"
+                :class="{ invalid: setupDragPreview.invalid }"
+                :style="preview.style"
+              ></div>
             </div>
           </div>
         </div>
@@ -1086,15 +1284,24 @@ async function saveEncounterEdit() {
                 <b>{{ combatant.name }}</b>
                 <div class="adv-hint">
                   {{ combatantKindLabel(combatant) }} ·
-                  {{ TEAM_LABELS[combatant.team] || combatant.team }}
+                  {{ TEAM_LABELS[combatant.team] || combatant.team }} ·
+                  体型 {{ footprintSummary(combatant.footprint) }} ·
+                  高度 {{ combatant.z >= 0 ? `+${combatant.z}` : combatant.z }}m
                   <span v-if="isCombatantPlaced(combatant)" class="adv-badge adv-badge-ok">已放置</span>
                   <span v-else class="adv-badge adv-badge-warn">未放置 — 拖到地图上</span>
                 </div>
               </div>
             </div>
-            <button type="button" class="adv-btn ghost small" :disabled="roomState.busy" @click="removeSetupCombatant(combatant)">
-              移除
-            </button>
+            <div class="adv-actions">
+              <div class="adv-height-control">
+                <button type="button" class="adv-btn ghost small" :disabled="roomState.busy" @click="adjustCombatantElevation(combatant, (combatant.z || 0) - 1)">-1m</button>
+                <span>H{{ (combatant.z || 0) > 0 ? `+${combatant.z}` : (combatant.z || 0) }}</span>
+                <button type="button" class="adv-btn ghost small" :disabled="roomState.busy" @click="adjustCombatantElevation(combatant, (combatant.z || 0) + 1)">+1m</button>
+              </div>
+              <button type="button" class="adv-btn ghost small" :disabled="roomState.busy" @click="removeSetupCombatant(combatant)">
+                移除
+              </button>
+            </div>
           </article>
         </div>
       </section>
@@ -1190,6 +1397,40 @@ async function saveEncounterEdit() {
                   </div>
                   <div class="adv-map-gridlines"></div>
 
+                  <!-- 地图格子海拔只读标注层 -->
+                  <div
+                    v-for="ec in activeElevationCells"
+                    :key="ec.key"
+                    class="adv-map-elev-cell"
+                    :style="ec.style"
+                  >
+                    <span>{{ ec.val > 0 ? `+${ec.val}` : ec.val }}</span>
+                  </div>
+
+                  <!-- 多格 / 不规则单位占位色块层（点击任意一格即可选中该单位） -->
+                  <template v-for="token in activeTokens" :key="`fp-${token.id}`">
+                    <div
+                      v-for="cell in token.occupiedCells"
+                      :key="cell.key"
+                      class="adv-unit-cell"
+                      :class="{
+                        current: token.id === active.currentCombatantId || token.isCurrent,
+                        targeted: attackForm.targetActorId === token.actorId,
+                        enemy: token.team === 'enemy',
+                        neutral: token.team === 'neutral',
+                        dead: token.dead,
+                      }"
+                      :style="{
+                        ...cell.style,
+                        '--token-color': token.color || (token.team === 'enemy' ? '#e5574f' : '#6f8dff'),
+                      }"
+                      :draggable="isDraggable(token)"
+                      @dragstart="onTokenDragStart(token, $event)"
+                      @dragend="onTokenDragEnd"
+                      @click.stop="selectAttackTargetOnMap(token)"
+                    ></div>
+                  </template>
+
                   <template v-for="point in measurePoints" :key="point.key">
                     <div class="adv-measure-cell" :style="cellBoxStyle(activeMap, point)">
                       <span>{{ point.label }}</span>
@@ -1234,7 +1475,7 @@ async function saveEncounterEdit() {
                       top: `${token.topPct}%`,
                       '--token-color': token.color || (token.team === 'enemy' ? '#e5574f' : '#6f8dff'),
                     }"
-                    :title="`${token.name}（${TEAM_LABELS[token.team] || token.team}）${token.dead ? ' · 死亡' : ''}${token.unconscious ? ' · 昏厥' : ''} · 点击选为攻击目标`"
+                    :title="`${token.name}（${TEAM_LABELS[token.team] || token.team} · H${token.z >= 0 ? '+' : ''}${token.z}m · ${footprintSummary(token.footprint)}）${token.dead ? ' · 死亡' : ''}${token.unconscious ? ' · 昏厥' : ''} · 点击选为攻击目标`"
                     :draggable="isDraggable(token)"
                     @dragstart="onTokenDragStart(token, $event)"
                     @dragend="onTokenDragEnd"
@@ -1242,10 +1483,17 @@ async function saveEncounterEdit() {
                   >
                     <span class="adv-token-icon">{{ token.icon || token.name.slice(0, 1) }}</span>
                     <span class="adv-token-name">{{ token.name }}</span>
+                    <span v-if="token.z !== 0" class="adv-token-height">H{{ token.z > 0 ? `+${token.z}` : token.z }}</span>
                     <span v-if="token.stackCount > 1" class="adv-token-stack">{{ token.stackCount }}</span>
                   </div>
 
-                  <div v-if="dragOverCell" class="adv-drop-cell" :style="cellBoxStyle(activeMap, dragOverCell)"></div>
+                  <div
+                    v-for="preview in activeDragPreview.cells"
+                    :key="`adp-${preview.key}`"
+                    class="adv-drop-cell"
+                    :class="{ invalid: activeDragPreview.invalid }"
+                    :style="preview.style"
+                  ></div>
                 </div>
                 <div v-else class="adv-state-box adv-empty">当前遭遇没有可用的战斗地图。</div>
               </div>
@@ -1398,10 +1646,22 @@ async function saveEncounterEdit() {
               防御：基础护甲 {{ currentActor ? currentActor.armor : '—' }} +
               格挡 {{ currentCombatant ? currentCombatant.blockArmor : 0 }} =
               有效 {{ toInteger(currentActor && currentActor.armor, 0) + toInteger(currentCombatant && currentCombatant.blockArmor, 0) }}
-              · 移动力 {{ currentCombatant ? currentCombatant.movementCells : '—' }}
+              · 移动力 {{ currentCombatant ? currentCombatant.movementCells : '—' }}{{ activeGridScale === 2 ? ' 米（细格×2）' : '' }}
+              <template v-if="currentCombatant">
+                · 高度 <b>{{ (currentCombatant.z || 0) >= 0 ? `+${currentCombatant.z || 0}` : currentCombatant.z }}m</b>
+              </template>
             </p>
           </div>
-          <span class="adv-badge adv-badge-accent">当前行动者</span>
+          <div class="adv-actions">
+            <div v-if="currentCombatant && canAct" class="adv-height-control" title="手动调整当前行动者高度（不消耗动作）">
+              <span class="adv-hint">高度</span>
+              <button type="button" class="adv-btn ghost small" :disabled="roomState.busy" @click="adjustCombatantElevation(currentCombatant, (currentCombatant.z || 0) - 1)">-1m</button>
+              <b>{{ (currentCombatant.z || 0) > 0 ? `+${currentCombatant.z}` : (currentCombatant.z || 0) }}m</b>
+              <button type="button" class="adv-btn ghost small" :disabled="roomState.busy" @click="adjustCombatantElevation(currentCombatant, (currentCombatant.z || 0) + 1)">+1m</button>
+              <button v-if="(currentCombatant.z || 0) !== 0" type="button" class="adv-btn ghost small" :disabled="roomState.busy" @click="adjustCombatantElevation(currentCombatant, 0)">归零</button>
+            </div>
+            <span class="adv-badge adv-badge-accent">当前行动者</span>
+          </div>
         </div>
 
         <div class="adv-action-grid">
@@ -1481,9 +1741,15 @@ async function saveEncounterEdit() {
                     <span class="adv-eyebrow">已选目标</span>
                     <template v-if="selectedAttackTargetMode === 'cell'">
                       <b v-if="attackForm.targetCell">
-                        地图地点（{{ attackForm.targetCell.x }}, {{ attackForm.targetCell.y }}）
+                        范围中心（{{ attackForm.targetCell.x }}, {{ attackForm.targetCell.y }}）
                       </b>
-                      <span v-else class="adv-hint">请在战斗地图上点击目标格子（范围攻击落点）</span>
+                      <span v-else class="adv-hint">请在战斗地图上点击任意格子作为范围落点（可为空地）</span>
+                      <span v-if="selectedAttackAoeRadius >= 1" class="adv-badge adv-badge-warn">
+                        AoE 半径 {{ selectedAttackAoeRadius }} 格
+                      </span>
+                      <span v-if="attackForm.targetCell && selectedAttackAoeRadius >= 1" class="adv-badge">
+                        范围内受影响 {{ aoePreviewTargets.length }} 人{{ aoePreviewTargets.length ? `：${aoePreviewTargets.map((t) => t.name).join('、')}` : '' }}
+                      </span>
                     </template>
                     <template v-else>
                       <template v-if="selectedTargetCombatant">
@@ -1493,7 +1759,7 @@ async function saveEncounterEdit() {
                       <span v-else class="adv-hint">尚未选中目标：请点击地图上的单位</span>
                     </template>
                     <span v-if="selectedTargetDistance !== null && selectedAttack" class="adv-badge" :class="selectedTargetDistance <= selectedAttack.rangeCells ? 'adv-badge-ok' : 'adv-badge-danger'">
-                      距离 {{ selectedTargetDistance }} / 射程 {{ selectedAttack.rangeCells }} 格
+                      距离 {{ formatDistanceLabel(selectedTargetDistance, activeGridScale) }} / 射程 {{ formatDistanceLabel(selectedAttack.rangeCells, activeGridScale) }}
                     </span>
                   </div>
                   <div v-if="selectedAttackTargetMode === 'unit'" class="adv-attack-target-fallback">
@@ -1619,6 +1885,32 @@ async function saveEncounterEdit() {
             </div>
           </div>
 
+          <!-- 阶段生命周期效果队列（按注册顺序结算） -->
+          <div
+            v-if="currentCombatant && Array.isArray(currentCombatant.phaseEffects) && currentCombatant.phaseEffects.length"
+            class="adv-panel"
+            style="margin-top: 10px; padding: 10px;"
+          >
+            <div class="adv-panel-head" style="margin-bottom: 6px;">
+              <div>
+                <strong>阶段生命周期效果队列（{{ currentCombatant.phaseEffects.length }} 条）</strong>
+                <span class="adv-hint" style="margin-left: 8px;">抵达对应时点时按从前往后顺序依次结算</span>
+              </div>
+            </div>
+            <div class="adv-op-list">
+              <div
+                v-for="(entry, idx) in currentCombatant.phaseEffects"
+                :key="entry.key || idx"
+                class="adv-op-row"
+              >
+                <span class="adv-badge adv-badge-accent">{{ entry.phase }}</span>
+                <b>{{ entry.featureName || entry.featureId }}</b>
+                <span class="adv-badge">{{ entry.sourceType === 'buff' ? `状态 ${entry.sourceName || entry.buffId}` : `被动 ${entry.sourceName || ''}` }}</span>
+                <span class="adv-hint">{{ (entry.ops || []).map((o) => o.op).join(', ') }}</span>
+              </div>
+            </div>
+          </div>
+
           <div class="adv-actions adv-turn-end">
             <button type="button" class="adv-btn primary" :disabled="roomState.busy || !canAct" @click="handleNextTurn">
               结束回合
@@ -1627,29 +1919,6 @@ async function saveEncounterEdit() {
           </div>
         </fieldset>
       </section>
-
-      <!-- 行动次序：固定在整个页面右下角 -->
-      <aside v-if="turnOrder.length" class="adv-turn-order" aria-label="行动次序">
-        <div class="adv-turn-order-head">
-          <h2>行动次序</h2>
-          <span class="adv-hint">第 {{ active.round }} 轮</span>
-        </div>
-        <ol class="adv-turn-order-list">
-          <li
-            v-for="item in turnOrder"
-            :key="item.combatantId"
-            class="adv-turn-order-item"
-            :class="{ current: item.isCurrent }"
-          >
-            <span class="adv-turn-order-num">{{ item.order }}</span>
-            <span class="adv-turn-order-info">
-              <b>{{ item.name }}</b>
-              <span class="adv-hint">{{ TEAM_LABELS[item.team] || item.team }} · 先攻 {{ item.initiative }}</span>
-            </span>
-            <span v-if="item.isCurrent" class="adv-badge adv-badge-accent">当前行动者</span>
-          </li>
-        </ol>
-      </aside>
     </template>
   </div>
 </template>

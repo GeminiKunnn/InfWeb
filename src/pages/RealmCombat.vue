@@ -17,11 +17,13 @@ import {
   backend,
   clearActivity,
   clearMessages,
+  connectRoomEvents,
+  disconnectRoomEvents,
   refreshRoom,
   roomState,
 } from '../js/room-store.js';
 import { releaseMapImages } from '../js/map-images.js';
-import { resolveRoomTab, roomClockLabel, visibleRoomTabs } from '../js/room-utils.js';
+import { resolveRoomTab, roomClockLabel, TEAM_LABELS, visibleRoomTabs } from '../js/room-utils.js';
 
 const { go } = useApp();
 
@@ -82,6 +84,11 @@ const isOwner = computed(() => !!(
 
 const tabs = computed(() => visibleRoomTabs(current.value, isOwner.value));
 const visibleActiveTab = computed(() => resolveRoomTab(activeTab.value, isOwner.value));
+const activeEncounter = computed(() => current.value && current.value.activeEncounter);
+const turnOrder = computed(() => (
+  Array.isArray(activeEncounter.value?.turnOrder) ? activeEncounter.value.turnOrder : []
+));
+const historyCollapsed = ref(false);
 
 watch([room, visibleActiveTab], ([loadedRoom, tab]) => {
   // 房间快照尚未加载完成时 isOwner 暂为 false，此时不要提前覆盖房主专属页签。
@@ -89,6 +96,15 @@ watch([room, visibleActiveTab], ([loadedRoom, tab]) => {
   if (activeTab.value !== tab) activeTab.value = tab;
   saveRoomTab(loadedRoom.id, activeTab.value);
 });
+
+watch(
+  () => [room.value && room.value.id, backend.token],
+  ([roomId, token]) => {
+    if (roomId && token) connectRoomEvents(roomId);
+    else disconnectRoomEvents();
+  },
+  { immediate: true },
+);
 
 async function pollRoom() {
   if (!backend.token || !roomState.current || roomState.busy || roomState.currentLoading) return;
@@ -109,6 +125,7 @@ onBeforeUnmount(() => {
     window.clearInterval(pollTimer);
     pollTimer = null;
   }
+  disconnectRoomEvents();
   releaseMapImages();
 });
 
@@ -165,6 +182,7 @@ function modeLabel(mode) {
         <span class="adv-badge" :class="room.mode === 'combat' ? 'adv-badge-danger' : 'adv-badge-ok'">
           {{ modeLabel(room.mode) }}
         </span>
+        <span v-if="roomState.sseConnected" class="adv-badge adv-badge-ok" title="已建立 SSE 实时推送连接">● 实时同步</span>
         <span class="adv-meta-item">房间时间 <b>{{ roomClockLabel(room.clockMinutes) }}</b></span>
         <span class="adv-meta-item">revision <b>{{ room.revision }}</b></span>
         <span v-if="backend.user" class="adv-meta-item">用户 <b>{{ backend.user.username }}</b></span>
@@ -237,25 +255,68 @@ function modeLabel(mode) {
         </main>
 
         <aside class="adv-result-side">
-          <div class="adv-result-side-head">
-            <div>
-              <span class="adv-eyebrow">后端 result</span>
-              <h2>结算记录</h2>
+          <!-- 行动次序：固定在战斗历史记录上方 -->
+          <section v-if="turnOrder.length" class="adv-turn-order-docked" aria-label="行动次序">
+            <div class="adv-turn-order-head">
+              <h2>行动次序</h2>
+              <span class="adv-hint">第 {{ activeEncounter.round }} 轮</span>
             </div>
-            <button v-if="roomState.activity.length" type="button" class="adv-btn ghost small" @click="clearActivity">清空记录</button>
-          </div>
-          <ResultView :result="roomState.lastResult" :label="roomState.lastResultLabel" />
+            <ol class="adv-turn-order-list">
+              <li
+                v-for="item in turnOrder"
+                :key="item.combatantId"
+                class="adv-turn-order-item"
+                :class="{ current: item.isCurrent }"
+              >
+                <span class="adv-turn-order-num">{{ item.order }}</span>
+                <span class="adv-turn-order-info">
+                  <b>{{ item.name }}</b>
+                  <span class="adv-hint">{{ TEAM_LABELS[item.team] || item.team }} · 先攻 {{ item.initiative }}</span>
+                </span>
+                <span v-if="item.isCurrent" class="adv-badge adv-badge-accent">当前行动者</span>
+              </li>
+            </ol>
+          </section>
 
-          <div v-if="roomState.activity.length" class="adv-activity-list">
-            <div class="adv-activity-title">本次房间行动记录（最近 {{ roomState.activity.length }} 条）</div>
-            <details v-for="item in roomState.activity" :key="item.id" class="adv-activity-item">
-              <summary>
-                <span class="adv-activity-label">{{ item.label }}</span>
-                <span class="adv-activity-time">{{ formatLogTime(item.at) }}</span>
-              </summary>
-              <ResultView :result="item.result" :label="item.label" />
-            </details>
+          <!-- 战斗历史记录 / 结算记录：支持折叠 -->
+          <div class="adv-result-side-head">
+            <button
+              type="button"
+              class="adv-collapse-toggle"
+              :aria-expanded="!historyCollapsed"
+              @click="historyCollapsed = !historyCollapsed"
+            >
+              <span class="adv-editor-chevron">{{ historyCollapsed ? '▸' : '▾' }}</span>
+              <div>
+                <span class="adv-eyebrow">战斗历史记录</span>
+                <h2>结算记录 <small v-if="roomState.activity.length">({{ roomState.activity.length }})</small></h2>
+              </div>
+            </button>
+            <button
+              v-if="roomState.activity.length && !historyCollapsed"
+              type="button"
+              class="adv-btn ghost small"
+              @click="clearActivity"
+            >
+              清空记录
+            </button>
           </div>
+
+          <template v-if="!historyCollapsed">
+            <ResultView :result="roomState.lastResult" :label="roomState.lastResultLabel" />
+
+            <div v-if="roomState.activity.length" class="adv-activity-list">
+              <div class="adv-activity-title">本次房间行动记录（最近 {{ roomState.activity.length }} 条）</div>
+              <details v-for="item in roomState.activity" :key="item.id" class="adv-activity-item">
+                <summary>
+                  <span class="adv-activity-label">{{ item.label }}</span>
+                  <span class="adv-activity-time">{{ formatLogTime(item.at) }}</span>
+                </summary>
+                <ResultView :result="item.result" :label="item.label" />
+              </details>
+            </div>
+          </template>
+          <p v-else class="adv-hint">战斗历史记录已折叠，点击上方标题展开。</p>
         </aside>
       </div>
     </template>

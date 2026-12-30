@@ -43,18 +43,29 @@ function removeItem(index) {
 <template>
   <fieldset class="adv-reward-fields" :disabled="disabled">
     <legend>{{ label }}</legend>
-    <div class="adv-form-grid three">
+    <div class="adv-form-grid five">
       <label class="adv-field">
-        <span>剧情点 dStory</span>
-        <input
-          class="adv-input"
-          type="number"
-          min="0"
-          step="1"
-          :value="reward.dStory"
-          @change="setNumber('dStory', $event.target.value)"
-        />
+        <span>D 级支线 dStory</span>
+        <input class="adv-input" type="number" min="0" step="1" :value="reward.dStory" @change="setNumber('dStory', $event.target.value)" />
       </label>
+      <label class="adv-field">
+        <span>C 级支线 cStory</span>
+        <input class="adv-input" type="number" min="0" step="1" :value="reward.cStory" @change="setNumber('cStory', $event.target.value)" />
+      </label>
+      <label class="adv-field">
+        <span>B 级支线 bStory</span>
+        <input class="adv-input" type="number" min="0" step="1" :value="reward.bStory" @change="setNumber('bStory', $event.target.value)" />
+      </label>
+      <label class="adv-field">
+        <span>A 级支线 aStory</span>
+        <input class="adv-input" type="number" min="0" step="1" :value="reward.aStory" @change="setNumber('aStory', $event.target.value)" />
+      </label>
+      <label class="adv-field">
+        <span>S 级支线 sStory</span>
+        <input class="adv-input" type="number" min="0" step="1" :value="reward.sStory" @change="setNumber('sStory', $event.target.value)" />
+      </label>
+    </div>
+    <div class="adv-form-grid two">
       <label class="adv-field">
         <span>积分 score</span>
         <input

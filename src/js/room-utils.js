@@ -279,10 +279,183 @@ export function clampCell(value, size) {
   return Math.max(0, Math.min(max, toInteger(value, 0)));
 }
 
-/** Chebyshev 距离：斜向相邻也算 1 格。 */
-export function chebyshevDistance(a, b) {
+/** Chebyshev 距离：斜向相邻也算 1 格；带 z 与 gridScale 时同时纳入高度差。 */
+export function chebyshevDistance(a, b, gridScale = 1) {
   if (!a || !b) return null;
-  return Math.max(Math.abs(toInteger(a.x) - toInteger(b.x)), Math.abs(toInteger(a.y) - toInteger(b.y)));
+  const horizontal = Math.max(Math.abs(toInteger(a.x) - toInteger(b.x)), Math.abs(toInteger(a.y) - toInteger(b.y)));
+  const za = Number.isInteger(a.z) ? a.z : 0;
+  const zb = Number.isInteger(b.z) ? b.z : 0;
+  const scale = gridScale === 2 ? 2 : 1;
+  return Math.max(horizontal, Math.abs(za - zb) * scale);
+}
+
+export function defaultFootprintForScale(gridScale = 1) {
+  const s = gridScale === 2 ? 2 : 1;
+  const out = [];
+  for (let dy = 0; dy < s; dy += 1) {
+    for (let dx = 0; dx < s; dx += 1) out.push({ dx, dy });
+  }
+  return out;
+}
+
+export function normalizeFootprintCells(raw) {
+  if (!Array.isArray(raw) || raw.length === 0) return [];
+  const seen = new Set();
+  const list = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const dx = toInteger(item.dx, 0);
+    const dy = toInteger(item.dy, 0);
+    const key = `${dx},${dy}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    list.push({ dx, dy });
+  }
+  if (!list.length) return [];
+  const minDx = Math.min(...list.map((c) => c.dx));
+  const minDy = Math.min(...list.map((c) => c.dy));
+  return list
+    .map((c) => ({ dx: c.dx - minDx, dy: c.dy - minDy }))
+    .sort((a, b) => (a.dy - b.dy) || (a.dx - b.dx));
+}
+
+export function resolveCombatantFootprint(combatant, gridScale = 1) {
+  if (Array.isArray(combatant?.footprint) && combatant.footprint.length > 0) {
+    return combatant.footprint;
+  }
+  if (Array.isArray(combatant?.customFootprint) && combatant.customFootprint.length > 0) {
+    return combatant.customFootprint;
+  }
+  return defaultFootprintForScale(gridScale);
+}
+
+export function footprintBounds(footprint) {
+  const list = Array.isArray(footprint) && footprint.length ? footprint : [{ dx: 0, dy: 0 }];
+  const width = Math.max(...list.map((c) => c.dx)) + 1;
+  const height = Math.max(...list.map((c) => c.dy)) + 1;
+  return { width, height, count: list.length };
+}
+
+export function occupiedCellsFor(combatant, gridScale = 1, overrideAnchor = null) {
+  const anchor = overrideAnchor || combatant;
+  if (!anchor || anchor.x == null || anchor.y == null) return [];
+  const fp = resolveCombatantFootprint(combatant, gridScale);
+  return fp.map((c) => ({ x: toInteger(anchor.x) + c.dx, y: toInteger(anchor.y) + c.dy }));
+}
+
+export function isFootprintInsideMap(anchor, footprint, map) {
+  if (!anchor || !map) return false;
+  const list = Array.isArray(footprint) && footprint.length ? footprint : [{ dx: 0, dy: 0 }];
+  return list.every((c) => {
+    const x = toInteger(anchor.x) + c.dx;
+    const y = toInteger(anchor.y) + c.dy;
+    return x >= 0 && y >= 0 && x < map.widthCells && y < map.heightCells;
+  });
+}
+
+export function footprintDistanceToCell(combatant, cell, gridScale = 1) {
+  const cells = occupiedCellsFor(combatant, gridScale);
+  if (!cells.length || !cell) return null;
+  let best = Number.POSITIVE_INFINITY;
+  for (const c of cells) {
+    const d = Math.max(Math.abs(c.x - toInteger(cell.x)), Math.abs(c.y - toInteger(cell.y)));
+    if (d < best) best = d;
+  }
+  return Number.isFinite(best) ? best : null;
+}
+
+export function combatantDistance(a, b, gridScale = 1) {
+  if (!a || !b || a.x == null || a.y == null || b.x == null || b.y == null) return null;
+  const scale = gridScale === 2 ? 2 : 1;
+  const cellsA = occupiedCellsFor(a, scale);
+  const cellsB = occupiedCellsFor(b, scale);
+  let horizontalSubCells = Number.POSITIVE_INFINITY;
+  for (const ca of cellsA) {
+    for (const cb of cellsB) {
+      const d = Math.max(Math.abs(ca.x - cb.x), Math.abs(ca.y - cb.y));
+      if (d < horizontalSubCells) horizontalSubCells = d;
+    }
+  }
+  if (!Number.isFinite(horizontalSubCells)) return null;
+  const verticalMeters = Math.abs((Number.isInteger(a.z) ? a.z : 0) - (Number.isInteger(b.z) ? b.z : 0));
+  const subCells = Math.max(horizontalSubCells, verticalMeters * scale);
+  return {
+    horizontalSubCells,
+    verticalMeters,
+    subCells,
+    meters: subCells / scale,
+    gridScale: scale,
+  };
+}
+
+export function formatDistanceLabel(meters, gridScale = 1) {
+  if (meters === null || meters === undefined || Number.isNaN(Number(meters))) return '—';
+  const m = Number(meters);
+  const text = Number.isInteger(m) ? String(m) : m.toFixed(1).replace(/\.0$/, '');
+  return gridScale === 2 ? `${text} 米` : `${text} 格`;
+}
+
+export function footprintSummary(footprint) {
+  if (!Array.isArray(footprint) || footprint.length === 0) return '默认（同标准角色）';
+  const b = footprintBounds(footprint);
+  const isRect = b.width * b.height === b.count;
+  return isRect ? `${b.width}×${b.height}（${b.count} 格）` : `不规则 ${b.width}×${b.height}（${b.count} 格）`;
+}
+
+function rectCells(w, h) {
+  const out = [];
+  for (let dy = 0; dy < h; dy += 1) {
+    for (let dx = 0; dx < w; dx += 1) out.push({ dx, dy });
+  }
+  return out;
+}
+
+export const FOOTPRINT_PRESETS = [
+  { id: 'default', label: '默认（同角色）', cells: [] },
+  { id: '1x1', label: '1×1 极小', cells: rectCells(1, 1) },
+  { id: '2x2', label: '2×2 标准(1角色)', cells: rectCells(2, 2) },
+  { id: '4x4', label: '4×4 大型(2×2角色)', cells: rectCells(4, 4) },
+  { id: '6x6', label: '6×6 巨型(3×3角色)', cells: rectCells(6, 6) },
+  { id: '4x2', label: '4×2 长条形', cells: rectCells(4, 2) },
+  {
+    id: 'l-shape',
+    label: 'L 形（不规则）',
+    cells: [
+      { dx: 0, dy: 0 }, { dx: 1, dy: 0 },
+      { dx: 0, dy: 1 }, { dx: 1, dy: 1 },
+      { dx: 0, dy: 2 }, { dx: 1, dy: 2 }, { dx: 2, dy: 2 }, { dx: 3, dy: 2 },
+      { dx: 0, dy: 3 }, { dx: 1, dy: 3 }, { dx: 2, dy: 3 }, { dx: 3, dy: 3 },
+    ],
+  },
+  {
+    id: 't-shape',
+    label: 'T 形（不规则）',
+    cells: [
+      { dx: 0, dy: 0 }, { dx: 1, dy: 0 }, { dx: 2, dy: 0 }, { dx: 3, dy: 0 },
+      { dx: 1, dy: 1 }, { dx: 2, dy: 1 },
+      { dx: 1, dy: 2 }, { dx: 2, dy: 2 },
+    ],
+  },
+  {
+    id: 'cross',
+    label: '十字形（不规则）',
+    cells: [
+      { dx: 1, dy: 0 },
+      { dx: 0, dy: 1 }, { dx: 1, dy: 1 }, { dx: 2, dy: 1 },
+      { dx: 1, dy: 2 },
+    ],
+  },
+];
+
+export function elevationFillColor(value) {
+  const n = toInteger(value, 0);
+  if (n === 0) return 'transparent';
+  if (n > 0) {
+    const alpha = Math.min(0.48, 0.14 + n * 0.08);
+    return `rgba(250, 176, 5, ${alpha.toFixed(2)})`;
+  }
+  const alpha = Math.min(0.48, 0.14 + Math.abs(n) * 0.08);
+  return `rgba(59, 130, 246, ${alpha.toFixed(2)})`;
 }
 
 /** 参战单位是否已经放置到战斗地图（x/y 均可为 0，需与 null 区分）。 */
@@ -372,6 +545,10 @@ export function cloneReward(reward) {
   const source = reward && typeof reward === 'object' ? reward : {};
   return {
     dStory: Math.max(0, toInteger(source.dStory, 0)),
+    cStory: Math.max(0, toInteger(source.cStory, 0)),
+    bStory: Math.max(0, toInteger(source.bStory, 0)),
+    aStory: Math.max(0, toInteger(source.aStory, 0)),
+    sStory: Math.max(0, toInteger(source.sStory, 0)),
     score: Math.max(0, toInteger(source.score, 0)),
     xp: Math.max(0, toInteger(source.xp, 0)),
     items: (Array.isArray(source.items) ? source.items : []).map((item) => ({
@@ -391,6 +568,10 @@ export function normalizeRewardForCompare(reward) {
   }
   return {
     dStory: source.dStory,
+    cStory: source.cStory,
+    bStory: source.bStory,
+    aStory: source.aStory,
+    sStory: source.sStory,
     score: source.score,
     xp: source.xp,
     items: [...itemMap.entries()]
@@ -401,10 +582,14 @@ export function normalizeRewardForCompare(reward) {
 
 /** 把所有分配累加为一份奖励（奖励必须恰好等于暂存奖励）。 */
 export function sumRewardAllocations(allocations) {
-  const totals = { dStory: 0, score: 0, xp: 0, items: [] };
+  const totals = { dStory: 0, cStory: 0, bStory: 0, aStory: 0, sStory: 0, score: 0, xp: 0, items: [] };
   for (const allocation of Array.isArray(allocations) ? allocations : []) {
     const reward = cloneReward(allocation);
     totals.dStory += reward.dStory;
+    totals.cStory += reward.cStory;
+    totals.bStory += reward.bStory;
+    totals.aStory += reward.aStory;
+    totals.sStory += reward.sStory;
     totals.score += reward.score;
     totals.xp += reward.xp;
     totals.items.push(...reward.items);
@@ -415,8 +600,8 @@ export function sumRewardAllocations(allocations) {
 export function rewardMatchesStaged(allocations, staged) {
   const totals = sumRewardAllocations(allocations);
   const expected = normalizeRewardForCompare(staged);
-  if (totals.dStory !== expected.dStory || totals.score !== expected.score || totals.xp !== expected.xp) {
-    return false;
+  for (const key of ['dStory', 'cStory', 'bStory', 'aStory', 'sStory', 'score', 'xp']) {
+    if (totals[key] !== expected[key]) return false;
   }
   if (totals.items.length !== expected.items.length) return false;
   return totals.items.every((item, index) => (
@@ -430,7 +615,13 @@ export function rewardSummaryText(reward) {
     .filter((item) => item.itemId && item.qty > 0)
     .map((item) => `${item.itemId}×${item.qty}`)
     .join('、');
-  return `剧情点 ${normalized.dStory} · 积分 ${normalized.score} · XP ${normalized.xp}${itemText ? ` · 物品：${itemText}` : ''}`;
+  const extraTiers = [
+    normalized.cStory ? `C支线 ${normalized.cStory}` : '',
+    normalized.bStory ? `B支线 ${normalized.bStory}` : '',
+    normalized.aStory ? `A支线 ${normalized.aStory}` : '',
+    normalized.sStory ? `S支线 ${normalized.sStory}` : '',
+  ].filter(Boolean).join(' · ');
+  return `剧情点 ${normalized.dStory}${extraTiers ? ` · ${extraTiers}` : ''} · 积分 ${normalized.score} · XP ${normalized.xp}${itemText ? ` · 物品：${itemText}` : ''}`;
 }
 
 export function healthSummary(health) {
@@ -491,6 +682,7 @@ export function buildMonsterPayload(form) {
     armor: Math.max(0, toInteger(source.armor, 0)),
     initiativeBonus: toInteger(source.initiativeBonus, 0),
     movementCells: Math.max(1, toInteger(source.movementCells, 1)),
+    footprint: normalizeFootprintCells(source.footprint),
     attacks,
     note: String(source.note || ''),
   };

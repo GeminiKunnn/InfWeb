@@ -156,7 +156,6 @@ describe('Vue SSR 渲染冒烟', () => {
     expect(overview).toContain('遭遇历史');
     const battle = await render(RoomBattle);
     expect(battle).not.toContain('遭遇历史');
-    expect(battle).toContain('行动次序');
     expect(battle).toContain('英雄甲');
     expect(battle).toContain('测距');
     expect(battle).toContain('共享掷骰');
@@ -171,6 +170,9 @@ describe('Vue SSR 渲染冒烟', () => {
     expect(monsters).toContain('怪物预设');
     const actors = await render(RoomActors);
     expect(actors).toContain('动态对象');
+    expect(actors).toContain('魔力池');
+    expect(actors).toContain('adv-pool-seg');
+    expect(actors).toContain('width:50%');
     const rest = await render(RoomRest);
     expect(rest).toContain('短休 / 长休');
     const rewards = await render(RoomRewards);
@@ -236,7 +238,6 @@ describe('成员可见性与角色卡同步渲染', () => {
 
     const battle = await render(RoomBattle);
     expect(battle).toContain('成员可见战斗图（5 × 4 格）');
-    expect(battle).toContain('行动次序');
     expect(battle).toContain('测距');
     expect(battle).toContain('共享掷骰');
     expect(battle).toContain('地图标记');
@@ -435,11 +436,16 @@ describe('战斗初始化 / 动作栏 / 行动次序渲染', () => {
     backend.user = { id: 2, username: 'player' };
     roomState.current = makeMemberSnapshot();
     const html = await render(RoomBattle);
-    expect(html).toContain('行动次序');
-    expect(html).toContain('先攻 9');
     expect(html).toContain('当前行动者');
     expect(html).toContain('将转化标准动作');
     expect(html).toContain('肉搏格挡（技能 2）');
+
+    // 行动次序已固定在右侧栏战斗历史记录上方
+    const workbenchHtml = await render(RealmCombat);
+    expect(workbenchHtml).toContain('行动次序');
+    expect(workbenchHtml).toContain('先攻 9');
+    expect(workbenchHtml).toContain('战斗历史记录');
+    expect(workbenchHtml.indexOf('行动次序')).toBeLessThan(workbenchHtml.indexOf('战斗历史记录'));
     expect(html).toContain('白刃格挡（技能 4）');
     expect(html).toContain('格挡 2');
     expect(html).toContain('通用攻击选项');

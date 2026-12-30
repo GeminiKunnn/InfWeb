@@ -12,9 +12,37 @@ const hasResult = computed(() => props.result !== null && props.result !== undef
 const isAttack = computed(() => !!(
   props.result && typeof props.result === 'object' && Array.isArray(props.result.dice) && props.result.attack
 ));
-const triggeredEffects = computed(() => (
-  isAttack.value && Array.isArray(props.result.triggeredEffects) ? props.result.triggeredEffects : []
+const isAoeAttack = computed(() => !!(
+  props.result && typeof props.result === 'object' && props.result.isAoe && Array.isArray(props.result.targets)
 ));
+const triggeredEffects = computed(() => (
+  props.result && typeof props.result === 'object' && Array.isArray(props.result.triggeredEffects)
+    ? props.result.triggeredEffects
+    : []
+));
+const phaseEvents = computed(() => (
+  props.result && typeof props.result === 'object' && Array.isArray(props.result.phaseEvents)
+    ? props.result.phaseEvents
+    : []
+));
+
+const TRIGGER_SOURCE_LABELS = {
+  attack: '攻击特性',
+  consumable: '消耗品',
+  'passive.attack': '攻击被动',
+  'passive.beforeDamage': '即将受击',
+  'passive.damaged': '受到伤害',
+  'passive.fatalDamage': '致命伤害',
+  'passive.allyDamaged': '队友受击',
+  'passive.castSpell': '施放法术',
+  'passive.move': '移动触发',
+  'passive.heal': '受到治疗',
+};
+
+function triggerSourceLabel(source) {
+  if (!source) return '';
+  return TRIGGER_SOURCE_LABELS[source] || source;
+}
 
 function describeTriggeredEffect(item) {
   if (!item || typeof item !== 'object') return '';
@@ -36,6 +64,10 @@ function describeTriggeredEffect(item) {
   }
   if (item.op === 'dealDamage') {
     return `固定伤害 ${item.amount ?? 0}${item.severity || 'L'}`;
+  }
+  if (item.op === 'checkTrigger') {
+    const trig = item.detail?.trigger || item.trigger || '';
+    return trig ? `条件 [${trig}] 通过` : '条件通过';
   }
   return item.op || '';
 }
@@ -139,6 +171,7 @@ function healthParts(health) {
       <div v-if="triggeredEffects.length" class="adv-triggered-effects">
         <span class="adv-eyebrow">攻击触发特性效果（{{ triggeredEffects.length }} 条）</span>
         <div v-for="(effect, index) in triggeredEffects" :key="index" class="adv-triggered-row">
+          <span v-if="effect.source" class="adv-badge adv-badge-accent">{{ triggerSourceLabel(effect.source) }}</span>
           <b>{{ effect.featureName || effect.featureId || effect.op }}</b>
           <code>{{ effect.op }}</code>
           <span class="adv-badge">{{ effect.target === 'entity.self' ? '自身' : '目标' }}</span>
@@ -167,11 +200,73 @@ function healthParts(health) {
       </details>
     </div>
 
+    <div v-else-if="isAoeAttack" class="adv-result-card adv-attack-result">
+      <div class="adv-result-head">
+        <div>
+          <span class="adv-eyebrow">{{ label }} · 范围效果 (AoE)</span>
+          <h3>{{ result.attack?.name || result.attack?.id }} <small>半径 {{ result.aoeRadius }} 格</small></h3>
+        </div>
+        <span class="adv-badge adv-badge-warn">命中区域 {{ result.affectedCount }} 人</span>
+      </div>
+
+      <div class="adv-result-grid">
+        <div><span>落点坐标</span><b>({{ result.center?.x }}, {{ result.center?.y }})</b></div>
+        <div><span>距离 / 射程</span><b>{{ result.distanceCells }} / {{ result.rangeCells }} 格</b></div>
+        <div><span>伤害类型 / 等级</span><b>{{ result.attack?.damageType }} / {{ result.attack?.severity }}</b></div>
+        <div v-if="result.energyCost"><span>能量消耗</span><b>{{ result.energyCost.name }} -{{ result.energyCost.spent }}</b></div>
+      </div>
+
+      <div v-if="!result.targets.length" class="adv-hint" style="margin: 8px 0;">该范围内没有符合目标阵营的存活单位。</div>
+      <div v-else class="adv-triggered-effects" style="margin: 8px 0;">
+        <span class="adv-eyebrow">范围内受影响单位（{{ result.targets.length }} 个）</span>
+        <div v-for="(t, idx) in result.targets" :key="t.targetId || idx" class="adv-triggered-row">
+          <b>{{ t.targetName || t.targetId }}</b>
+          <span class="adv-badge" :class="t.hit ? 'adv-badge-ok' : ''">{{ t.hit ? `命中 · 伤害 ${t.rawDamage}` : '未命中' }}</span>
+          <span class="adv-hint">{{ healthSummary(t.targetAfter) }}</span>
+        </div>
+      </div>
+
+      <div v-if="triggeredEffects.length" class="adv-triggered-effects" style="margin: 8px 0;">
+        <span class="adv-eyebrow">触发特性效果（{{ triggeredEffects.length }} 条）</span>
+        <div v-for="(effect, index) in triggeredEffects" :key="index" class="adv-triggered-row">
+          <span v-if="effect.source" class="adv-badge adv-badge-accent">{{ triggerSourceLabel(effect.source) }}</span>
+          <b>{{ effect.featureName || effect.featureId || effect.op }}</b>
+          <code>{{ effect.op }}</code>
+          <span class="adv-badge">{{ effect.target === 'entity.self' ? '自身' : '目标' }}</span>
+          <span>{{ describeTriggeredEffect(effect) }}</span>
+        </div>
+      </div>
+
+      <details class="adv-json-details" :open="defaultOpen">
+        <summary>查看完整 result JSON</summary>
+        <pre class="adv-json">{{ pretty }}</pre>
+      </details>
+    </div>
+
     <div v-else class="adv-result-card">
       <div class="adv-result-head">
         <div>
           <span class="adv-eyebrow">{{ label }}</span>
           <h3>结算结果</h3>
+        </div>
+      </div>
+      <div v-if="triggeredEffects.length" class="adv-triggered-effects" style="margin-bottom: 10px;">
+        <span class="adv-eyebrow">触发特性效果（{{ triggeredEffects.length }} 条）</span>
+        <div v-for="(effect, index) in triggeredEffects" :key="index" class="adv-triggered-row">
+          <span v-if="effect.source" class="adv-badge adv-badge-accent">{{ triggerSourceLabel(effect.source) }}</span>
+          <b>{{ effect.featureName || effect.featureId || effect.op }}</b>
+          <code>{{ effect.op }}</code>
+          <span class="adv-badge">{{ effect.target === 'entity.self' ? '自身' : '目标' }}</span>
+          <span>{{ describeTriggeredEffect(effect) }}</span>
+        </div>
+      </div>
+      <div v-if="phaseEvents.length" class="adv-triggered-effects" style="margin-bottom: 10px;">
+        <span class="adv-eyebrow">战斗阶段触发效果（{{ phaseEvents.length }} 条）</span>
+        <div v-for="(ev, idx) in phaseEvents" :key="idx" class="adv-triggered-row">
+          <span class="adv-badge adv-badge-accent">{{ ev.phase }}</span>
+          <b>{{ ev.featureName || ev.featureId || ev.op }}</b>
+          <code>{{ ev.op }}</code>
+          <span>{{ describeTriggeredEffect(ev) }}</span>
         </div>
       </div>
       <pre class="adv-json">{{ pretty }}</pre>

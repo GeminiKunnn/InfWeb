@@ -1190,10 +1190,85 @@ function spellDispFromIndex(index) {
   return nm(spellCheckDP(spell), spellExtraSuccess(spell));
 }
 
+const BASE_ATTACK_IDS = new Set(['whiteblade', 'brawl', 'semi', 'full', 'bow']);
+const ACTION_COST_LABEL_MAP = {
+  standard: '标准动作',
+  move: '移动动作',
+  swift: '迅捷动作',
+  free: '自由动作',
+  full: '整轮动作',
+};
+const ATTR_LABEL_BY_ID = new Map(ATTRIBUTES.map((a) => [a.id, a.label]));
+const SKILL_LABEL_BY_ID = new Map(SKILLS.map((s) => [s.id, s.label]));
+
+function formatCombatMeta(row) {
+  const parts = [];
+  if (Number.isInteger(row.rangeCells)) parts.push(`射程 ${row.rangeCells} 格`);
+  if (Number.isInteger(row.aoeRadius) && row.aoeRadius >= 1) parts.push(`范围 ${row.aoeRadius} 格`);
+  if (row.actionCost) parts.push(ACTION_COST_LABEL_MAP[row.actionCost] || row.actionCost);
+  if (row.damageType || row.severity) parts.push(`${row.damageType || ''} ${row.severity || ''}`.trim());
+  return parts.join(' · ') || '—';
+}
+
+function renderDerivedSpellsBlock() {
+  const list = (Array.isArray(sheetState.computedSpells) ? sheetState.computedSpells : [])
+    .filter((spell) => spell && spell.source === 'granted');
+  const box = el('div', { class: 'derived-features-box' });
+
+  const head = el('div', { class: 'derived-features-head' });
+  head.appendChild(el('h3', {
+    class: 'derived-features-title',
+    text: `来自资源的法术（自动解析 · ${list.length} 项）`,
+  }));
+  head.appendChild(el('span', {
+    class: 'add-hint',
+    text: '由角色已拥有资源（如法术技能、血统、装备）自动解析，含检定DP、伤害上限、耗能与效果备注（只读）',
+  }));
+  box.appendChild(head);
+
+  if (!list.length) {
+    box.appendChild(el('p', { class: 'empty-hint', text: '当前暂无由资源自动赋予的法术。' }));
+    return box;
+  }
+
+  const scroll = el('div', { class: 'table-scroll' });
+  const table = el('table', { class: 'dyn-table derived-readonly-table' });
+  table.appendChild(renderTitleRow(['法术名称', '检定DP', '伤害上限', '威力 / 耗能', '战斗参数', '附加效果 / 备注']));
+  const tbody = el('tbody');
+  for (const spell of list) {
+    const tr = el('tr');
+    const nameTd = el('td', { class: 'name-col' });
+    const nameWrap = el('div', { class: 'derived-cell-title' });
+    nameWrap.appendChild(el('strong', { text: spell.name || spell.id }));
+    if (spell.spellType) nameWrap.appendChild(el('span', { class: 'derived-feature-badge level', text: spell.spellType }));
+    if (spell.resourceName) nameWrap.appendChild(el('span', { class: 'derived-feature-badge type', text: spell.resourceName }));
+    nameTd.appendChild(nameWrap);
+    tr.appendChild(nameTd);
+
+    tr.appendChild(el('td', { class: 'calc-col', text: nm(spell.dp ?? 0, spell.extraSuccess ?? 0) }));
+    tr.appendChild(el('td', { class: 'calc-col', text: spell.damageCap == null ? '不截断' : String(spell.damageCap) }));
+    tr.appendChild(el('td', {
+      text: `威力 ${spell.potency ?? 0} · 耗能 ${spell.cost ?? 0}${spell.energyPoolId ? ` (${spell.energyPoolId})` : ''}`,
+    }));
+    tr.appendChild(el('td', { text: formatCombatMeta(spell) }));
+
+    const noteTd = el('td', { class: 'effect-col' });
+    noteTd.appendChild(el('div', { class: 'derived-cell-note', text: spell.note || '—' }));
+    tr.appendChild(noteTd);
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  scroll.appendChild(table);
+  box.appendChild(scroll);
+  return box;
+}
+
 function renderSpellTable(container) {
   container.innerHTML = '';
   container.appendChild(renderSpellBaseBox());
+  container.appendChild(renderDerivedSpellsBlock());
 
+  container.appendChild(el('h3', { class: 'sub-title derived-manual-heading', text: '自定义法术（手动维护）' }));
   const addBtnBar = el('div', { class: 'add-bar' });
   addBtnBar.appendChild(el('span', { class: 'add-hint', text: '检定 DP = 基础值 + 法术威力 + 专业 + 加成 ｜ 伤害上限 = 智力 + 神秘学 + 专业 + 传奇智力×2（只读） ｜ 附加加值计入附加成功' }));
   addBtnBar.appendChild(actionButton('＋ 添加一行', { action: 'add-spell' }));
@@ -1216,7 +1291,7 @@ function renderSpellTable(container) {
   });
 
   if (!character.spells.length) {
-    container.appendChild(el('p', { class: 'empty-hint', text: '当前还没有法术，点击「＋ 添加一行」开始。' }));
+    container.appendChild(el('p', { class: 'empty-hint', text: '当前还没有手动添加的法术，点击「＋ 添加一行」开始。' }));
   }
 }
 
@@ -1278,8 +1353,65 @@ function renderSpellRow(spell, index) {
 const ATTR_OPTIONS = ATTRIBUTES.map((a) => ({ value: a.id, label: a.label }));
 const SKILL_OPTIONS = SKILLS.map((s) => ({ value: s.id, label: s.label }));
 
+function renderDerivedAttacksBlock() {
+  const list = (Array.isArray(sheetState.computedAttacks) ? sheetState.computedAttacks : [])
+    .filter((atk) => atk && atk.source !== 'base' && !BASE_ATTACK_IDS.has(atk.id));
+  const box = el('div', { class: 'derived-features-box' });
+
+  const head = el('div', { class: 'derived-features-head' });
+  head.appendChild(el('h3', {
+    class: 'derived-features-title',
+    text: `来自资源的特殊攻击（自动解析 · ${list.length} 项）`,
+  }));
+  head.appendChild(el('span', {
+    class: 'add-hint',
+    text: '自动从角色 attacks 解析（已忽略默认五种基础攻击），技能自带特性效果已合并显示在备注列（只读）',
+  }));
+  box.appendChild(head);
+
+  if (!list.length) {
+    box.appendChild(el('p', { class: 'empty-hint', text: '当前暂无由资源自动赋予的特殊攻击方式。' }));
+    return box;
+  }
+
+  const scroll = el('div', { class: 'table-scroll' });
+  const table = el('table', { class: 'dyn-table derived-readonly-table' });
+  table.appendChild(renderTitleRow(['名称', '检定DP', '伤害上限', '属性 / 技能', '战斗参数', '备注（含技能特性效果）']));
+  const tbody = el('tbody');
+  for (const atk of list) {
+    const tr = el('tr');
+    const nameTd = el('td', { class: 'name-col' });
+    const nameWrap = el('div', { class: 'derived-cell-title' });
+    nameWrap.appendChild(el('strong', { text: atk.name || atk.label || atk.id }));
+    if (atk.resourceName && atk.resourceName !== atk.name) {
+      nameWrap.appendChild(el('span', { class: 'derived-feature-badge type', text: atk.resourceName }));
+    }
+    nameTd.appendChild(nameWrap);
+    tr.appendChild(nameTd);
+
+    tr.appendChild(el('td', { class: 'calc-col', text: nm(atk.dp ?? 0, atk.extraSuccess ?? 0) }));
+    tr.appendChild(el('td', { class: 'calc-col', text: atk.damageCap == null ? '不截断' : String(atk.damageCap) }));
+    tr.appendChild(el('td', {
+      text: `${ATTR_LABEL_BY_ID.get(atk.attr) || atk.attr || '—'} + ${SKILL_LABEL_BY_ID.get(atk.skill) || atk.skill || '—'}`,
+    }));
+    tr.appendChild(el('td', { text: formatCombatMeta(atk) }));
+
+    const noteTd = el('td', { class: 'effect-col' });
+    noteTd.appendChild(el('div', { class: 'derived-cell-note', text: atk.note || '—' }));
+    tr.appendChild(noteTd);
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  scroll.appendChild(table);
+  box.appendChild(scroll);
+  return box;
+}
+
 function renderAttackPanel(container) {
   container.innerHTML = '';
+  container.appendChild(renderDerivedAttacksBlock());
+
+  container.appendChild(el('h3', { class: 'sub-title derived-manual-heading', text: '自定义特殊攻击预设（手动维护）' }));
   const addBar = el('div', { class: 'add-bar' });
   addBar.appendChild(el('span', { class: 'add-hint', text: `检定DP = 属性值 + 技能值 + 武器伤害 + 专业 + ${FEAT_BONUS_LABELS.join(' + ')} ｜ 附加加值计入附加成功` }));
   addBar.appendChild(actionButton('＋ 添加一行', { action: 'add-attack' }));
@@ -1295,7 +1427,7 @@ function renderAttackPanel(container) {
 
   character.specialAttacks.forEach((atk, i) => body.appendChild(renderAttackRow(atk, i)));
   if (!character.specialAttacks.length) {
-    container.appendChild(el('p', { class: 'empty-hint', text: '当前没有特殊攻击预设，点击「＋ 添加一行」开始。' }));
+    container.appendChild(el('p', { class: 'empty-hint', text: '当前没有手动添加的特殊攻击预设，点击「＋ 添加一行」开始。' }));
   }
 }
 
@@ -1362,8 +1494,62 @@ function renderAttackRow(atk, index) {
 
 /* ------------------------- 【能量池】面板 ------------------------- */
 
+function renderDerivedEnergyPoolsBlock() {
+  const list = (Array.isArray(sheetState.computedEnergyPools) ? sheetState.computedEnergyPools : [])
+    .filter((pool) => pool && pool.source === 'granted');
+  const box = el('div', { class: 'derived-features-box' });
+
+  const head = el('div', { class: 'derived-features-head' });
+  head.appendChild(el('h3', {
+    class: 'derived-features-title',
+    text: `来自资源的能量池（自动解析 · ${list.length} 项）`,
+  }));
+  head.appendChild(el('span', {
+    class: 'add-hint',
+    text: '由角色已拥有资源（如血统、修炼体系）自动解析，含总值、关键属性与回复方式（只读）',
+  }));
+  box.appendChild(head);
+
+  if (!list.length) {
+    box.appendChild(el('p', { class: 'empty-hint', text: '当前暂无由资源自动赋予的能量池。' }));
+    return box;
+  }
+
+  const scroll = el('div', { class: 'table-scroll' });
+  const table = el('table', { class: 'dyn-table derived-readonly-table' });
+  table.appendChild(renderTitleRow(['名称', '总值', '关键属性1', '关键属性2', '回复方式']));
+  const tbody = el('tbody');
+  for (const pool of list) {
+    const tr = el('tr');
+    const nameTd = el('td', { class: 'name-col' });
+    const nameWrap = el('div', { class: 'derived-cell-title' });
+    nameWrap.appendChild(el('strong', { text: pool.name || pool.id }));
+    if (pool.resourceName) {
+      nameWrap.appendChild(el('span', { class: 'derived-feature-badge type', text: pool.resourceName }));
+    }
+    nameTd.appendChild(nameWrap);
+    tr.appendChild(nameTd);
+
+    tr.appendChild(el('td', { class: 'calc-col', text: String(pool.total ?? 0) }));
+    tr.appendChild(el('td', { text: ATTR_LABEL_BY_ID.get(pool.attr1) || pool.attr1 || '—' }));
+    tr.appendChild(el('td', { text: pool.attr2 ? (ATTR_LABEL_BY_ID.get(pool.attr2) || pool.attr2) : '（无）' }));
+
+    const recTd = el('td', { class: 'effect-col' });
+    recTd.appendChild(el('div', { class: 'derived-cell-note', text: pool.recovery || '—' }));
+    tr.appendChild(recTd);
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  scroll.appendChild(table);
+  box.appendChild(scroll);
+  return box;
+}
+
 function renderEnergyPanel(container) {
   container.innerHTML = '';
+  container.appendChild(renderDerivedEnergyPoolsBlock());
+
+  container.appendChild(el('h3', { class: 'sub-title derived-manual-heading', text: '自定义能量池（手动维护）' }));
   const addBar = el('div', { class: 'add-bar' });
   addBar.appendChild(el('span', { class: 'add-hint', text: `总值 = 关键属性1 + 关键属性2(可选) + ${FEAT_BONUS_LABELS.join(' + ')}` }));
   addBar.appendChild(actionButton('＋ 添加一行', { action: 'add-energy' }));
@@ -1378,7 +1564,7 @@ function renderEnergyPanel(container) {
   const emptyOpts = [{ value: '', label: '（无）' }, ...ATTR_OPTIONS];
   character.energyPools.forEach((pool, i) => body.appendChild(renderEnergyRow(pool, i, emptyOpts)));
   if (!character.energyPools.length) {
-    container.appendChild(el('p', { class: 'empty-hint', text: '当前没有能量池，点击「＋ 添加一行」开始。' }));
+    container.appendChild(el('p', { class: 'empty-hint', text: '当前没有手动添加的能量池，点击「＋ 添加一行」开始。' }));
   }
 }
 
@@ -1566,12 +1752,220 @@ function renderEquipmentRow(eq, index) {
   return tr;
 }
 
-/* ===== 特性列表（来源 / 描述，点击添加新行）===== */
+/* ===== 特性列表（自动解析资源特性 + 手动维护自定义特性）===== */
+
+const RESOURCE_TYPE_LABEL_MAP = {
+  bloodline: '血统',
+  modification: '改造',
+  cultivation: '修炼',
+  school: '流派',
+  title: '称号',
+  skill: '技能',
+  item: '装备',
+};
+
+function renderDerivedFeaturesBlock() {
+  const list = Array.isArray(sheetState.derivedFeatures) ? sheetState.derivedFeatures : [];
+  if (!(sheetState.collapsedDerivedKeys instanceof Set)) {
+    sheetState.collapsedDerivedKeys = new Set();
+  }
+  const collapsed = sheetState.collapsedDerivedKeys;
+  const box = el('div', { class: 'derived-features-box' });
+
+  const head = el('div', { class: 'derived-features-head' });
+  const headTop = el('div', { class: 'derived-features-head-row' });
+  headTop.appendChild(el('h3', {
+    class: 'derived-features-title',
+    text: `来自已拥有资源的特性（自动解析 · ${list.length} 项）`,
+  }));
+  const headActions = el('div', { class: 'derived-features-actions' });
+  headTop.appendChild(headActions);
+  head.appendChild(headTop);
+
+  head.appendChild(el('span', {
+    class: 'add-hint',
+    text: '由血统、改造、修炼、流派、称号及已穿戴装备自动解析（只读）；点击资源标题或特性名称可折叠/展开；skill 技能效果展示在「特殊攻击 / 法术列表」对应条目备注中',
+  }));
+  box.appendChild(head);
+
+  if (!list.length) {
+    box.appendChild(el('p', {
+      class: 'empty-hint',
+      text: '当前暂无自动解析的资源特性（可在「资源列表」购入血统/技能，或在顶部穿戴装备后自动显示）。',
+    }));
+    return box;
+  }
+
+  // 按来源资源分组，保留后端返回顺序
+  const groups = [];
+  const groupByKey = new Map();
+  for (const item of list) {
+    const key = `${item.resourceType || ''}:${item.resourceId || ''}`;
+    let group = groupByKey.get(key);
+    if (!group) {
+      group = {
+        key,
+        resourceId: item.resourceId,
+        resourceName: item.resourceName || item.resourceId,
+        resourceType: item.resourceType || '',
+        isEquipment: Boolean(item.isEquipment),
+        items: [],
+      };
+      groupByKey.set(key, group);
+      groups.push(group);
+    }
+    group.items.push(item);
+  }
+
+  const groupNodes = [];
+  const featureNodes = [];
+
+  const applyCollapseState = (node, isCollapsed) => {
+    node.body.classList.toggle('hidden', isCollapsed);
+    node.container.classList.toggle('is-collapsed', isCollapsed);
+    node.chevron.textContent = isCollapsed ? '▸' : '▾';
+    node.trigger.setAttribute('aria-expanded', String(!isCollapsed));
+  };
+
+  const collapseAllBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-ghost derived-toggle-btn',
+    text: '全部折叠',
+  });
+  collapseAllBtn.addEventListener('click', () => {
+    for (const node of featureNodes) {
+      collapsed.add(node.key);
+      applyCollapseState(node, true);
+    }
+  });
+  const expandAllBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-ghost derived-toggle-btn',
+    text: '全部展开',
+  });
+  expandAllBtn.addEventListener('click', () => {
+    for (const node of groupNodes) {
+      collapsed.delete(node.key);
+      applyCollapseState(node, false);
+    }
+    for (const node of featureNodes) {
+      collapsed.delete(node.key);
+      applyCollapseState(node, false);
+    }
+  });
+  headActions.appendChild(collapseAllBtn);
+  headActions.appendChild(expandAllBtn);
+
+  const groupsWrap = el('div', { class: 'derived-feature-groups' });
+  for (const group of groups) {
+    const groupKey = `group:${group.key}`;
+    const groupCollapsed = collapsed.has(groupKey);
+    const card = el('div', {
+      class: `derived-feature-group${groupCollapsed ? ' is-collapsed' : ''}`,
+    });
+
+    const gHead = el('button', {
+      type: 'button',
+      class: 'derived-feature-group-head derived-collapse-trigger',
+      'aria-expanded': String(!groupCollapsed),
+    });
+    const gChevron = el('span', { class: 'derived-chevron', text: groupCollapsed ? '▸' : '▾' });
+    gHead.appendChild(gChevron);
+    const typeLabel = group.isEquipment
+      ? '已装备'
+      : (RESOURCE_TYPE_LABEL_MAP[group.resourceType] || group.resourceType || '资源');
+    gHead.appendChild(el('span', { class: 'derived-feature-badge type', text: typeLabel }));
+    gHead.appendChild(el('strong', { class: 'derived-feature-resource', text: group.resourceName }));
+    gHead.appendChild(el('span', { class: 'derived-feature-count', text: `${group.items.length} 项特性` }));
+    card.appendChild(gHead);
+
+    const rowsWrap = el('div', {
+      class: `derived-feature-list${groupCollapsed ? ' hidden' : ''}`,
+    });
+    const groupNode = { key: groupKey, container: card, body: rowsWrap, chevron: gChevron, trigger: gHead };
+    groupNodes.push(groupNode);
+    gHead.addEventListener('click', () => {
+      const next = !collapsed.has(groupKey);
+      if (next) collapsed.add(groupKey);
+      else collapsed.delete(groupKey);
+      applyCollapseState(groupNode, next);
+    });
+
+    for (const feat of group.items) {
+      const featKey = `feat:${group.key}:${feat.featureId || feat.name}`;
+      const featCollapsed = collapsed.has(featKey);
+      const row = el('div', {
+        class: `derived-feature-row${featCollapsed ? ' is-collapsed' : ''}`,
+      });
+
+      const titleLine = el('button', {
+        type: 'button',
+        class: 'derived-feature-name-line derived-collapse-trigger',
+        'aria-expanded': String(!featCollapsed),
+      });
+      const fChevron = el('span', { class: 'derived-chevron', text: featCollapsed ? '▸' : '▾' });
+      titleLine.appendChild(fChevron);
+      const hasMultiLevel = feat.level > 1 || Boolean(feat.levelName);
+      if (hasMultiLevel) {
+        const lvlText = feat.levelName ? `Lv.${feat.level} ${feat.levelName}` : `Lv.${feat.level}`;
+        titleLine.appendChild(el('span', { class: 'derived-feature-badge level', text: lvlText }));
+      }
+      titleLine.appendChild(el('span', { class: 'derived-feature-name', text: feat.name || feat.featureId }));
+      if (feat.trigger && feat.trigger.condition) {
+        titleLine.appendChild(el('span', {
+          class: 'derived-feature-badge trigger',
+          text: `触发：${feat.trigger.condition}`,
+        }));
+      }
+      row.appendChild(titleLine);
+
+      const featBody = el('div', {
+        class: `derived-feature-body${featCollapsed ? ' hidden' : ''}`,
+      });
+      const desc = typeof feat.description === 'string' ? feat.description.trim() : '';
+      const opsSummary = Array.isArray(feat.opsSummary) ? feat.opsSummary.filter(Boolean) : [];
+
+      if (desc) {
+        featBody.appendChild(el('p', { class: 'derived-feature-desc', text: desc }));
+      }
+      if (opsSummary.length) {
+        const opsWrap = el('div', { class: 'derived-feature-ops' });
+        for (const text of opsSummary) {
+          opsWrap.appendChild(el('span', { class: 'derived-feature-op-chip', text }));
+        }
+        featBody.appendChild(opsWrap);
+      }
+      if (!desc && !opsSummary.length) {
+        featBody.appendChild(el('p', { class: 'derived-feature-empty', text: '（该特性尚未填写效果描述，可在「编写资源」中补充 description）' }));
+      }
+      row.appendChild(featBody);
+
+      const featNode = { key: featKey, container: row, body: featBody, chevron: fChevron, trigger: titleLine };
+      featureNodes.push(featNode);
+      titleLine.addEventListener('click', () => {
+        const next = !collapsed.has(featKey);
+        if (next) collapsed.add(featKey);
+        else collapsed.delete(featKey);
+        applyCollapseState(featNode, next);
+      });
+
+      rowsWrap.appendChild(row);
+    }
+    card.appendChild(rowsWrap);
+    groupsWrap.appendChild(card);
+  }
+  box.appendChild(groupsWrap);
+  return box;
+}
 
 function renderTraitPanel(container) {
   container.innerHTML = '';
+
+  container.appendChild(renderDerivedFeaturesBlock());
+
+  container.appendChild(el('h3', { class: 'sub-title derived-manual-heading', text: '自定义特性（手动维护）' }));
   const addBar = el('div', { class: 'add-bar' });
-  addBar.appendChild(el('span', { class: 'add-hint', text: '特性可来自血统、改造、修炼体系、称号等一系列资源' }));
+  addBar.appendChild(el('span', { class: 'add-hint', text: '用于补充房规特质、临时剧情效果或尚未录入资源库的特性' }));
   addBar.appendChild(actionButton('＋ 添加特性', { action: 'add-trait' }));
   container.appendChild(addBar);
 
@@ -1583,7 +1977,7 @@ function renderTraitPanel(container) {
 
   character.traits.forEach((t, i) => body.appendChild(renderTraitRow(t, i)));
   if (!character.traits.length) {
-    container.appendChild(el('p', { class: 'empty-hint', text: '当前没有特性，点击「＋ 添加特性」开始。' }));
+    container.appendChild(el('p', { class: 'empty-hint', text: '当前没有手动添加的特性，点击「＋ 添加特性」开始。' }));
   }
 }
 

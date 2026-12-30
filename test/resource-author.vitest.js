@@ -4,8 +4,10 @@ import {
   buildCanonicalFilename,
   buildFrontMatterObject,
   compileResourceMarkdown,
+  createEmptyCommonParam,
   createEmptyDraft,
   createEmptyFeature,
+  createEmptyFeatureRef,
   createEmptyOp,
   draftFromResourceDefinition,
   normalizeTriggerList,
@@ -32,6 +34,7 @@ describe('资源编写器纯逻辑 (resource-author.js)', () => {
     const f1 = lvl1.features[0];
     f1.id = 'ember-body';
     f1.name = '火躯';
+    f1.description = '体表常驻微弱余烬，力量与体格得到增强。';
     const opBonus = createEmptyOp('addBonus');
     opBonus.target = buildAddBonusTarget({ group: 'attrPool', attrId: 'strength', slot: 'inner' });
     opBonus.value = 2;
@@ -61,12 +64,16 @@ describe('资源编写器纯逻辑 (resource-author.js)', () => {
     expect(obj.id).toBe('bloodline-ember');
     expect(obj.tags).toEqual(['火焰', '近战']);
     expect(obj.levels[0].features).toHaveLength(2);
+    expect(obj.levels[0].features[0].description).toBe('体表常驻微弱余烬，力量与体格得到增强。');
     expect(obj.levels[0].features[0].ops[0]).toEqual({
       op: 'addBonus',
       target: 'attribute.strength.poolBonus.inner',
       value: 2,
     });
     expect(obj.levels[0].features[1].ops[0].features[0].ops[0].onTrigger).toBe(true);
+
+    const reparsed = draftFromResourceDefinition(obj);
+    expect(reparsed.levels[0].features[0].description).toBe('体表常驻微弱余烬，力量与体格得到增强。');
 
     const md = compileResourceMarkdown(draft);
     expect(md).toContain('---\nid: bloodline-ember');
@@ -121,5 +128,49 @@ describe('资源编写器纯逻辑 (resource-author.js)', () => {
 
     const fallback = normalizeTriggerList({ triggers: ['onAttack', 'onTurnStart'] });
     expect(fallback.map((t) => t.id)).toEqual(['onAttack', 'onTurnStart']);
+  });
+
+  it('支持编写 commonFeature 定义及在普通资源中引用通用特性 (ref + params)', () => {
+    const cfDraft = createEmptyDraft('commonFeature');
+    cfDraft.id = 'grant-spellcasting-level';
+    cfDraft.name = '获得施法等级';
+    cfDraft.description = '获得 {{rank}} 级施法等级。';
+    const p = createEmptyCommonParam(1);
+    p.key = 'rank';
+    p.label = '施法等级';
+    p.kind = 'select';
+    p.required = true;
+    p.defaultValue = 'D';
+    p.optionsText = 'D, C, B, A, S';
+    cfDraft.params.push(p);
+
+    const cfObj = buildFrontMatterObject(cfDraft);
+    expect(cfObj.type).toBe('commonFeature');
+    expect(cfObj.params[0]).toEqual({
+      key: 'rank',
+      label: '施法等级',
+      kind: 'select',
+      required: true,
+      default: 'D',
+      options: ['D', 'C', 'B', 'A', 'S'],
+    });
+
+    const bloodline = createEmptyDraft('bloodline');
+    bloodline.id = 'test-mage';
+    bloodline.name = '测试法师';
+    const refFeat = createEmptyFeatureRef(cfObj);
+    refFeat.params.rank = 'C';
+    bloodline.levels[0].features = [refFeat];
+
+    const blObj = buildFrontMatterObject(bloodline);
+    expect(blObj.levels[0].features[0]).toEqual({
+      ref: 'grant-spellcasting-level',
+      params: { rank: 'C' },
+    });
+
+    const reparsed = draftFromResourceDefinition(blObj);
+    expect(reparsed.levels[0].features[0].isRef).toBe(true);
+    expect(reparsed.levels[0].features[0].ref).toBe('grant-spellcasting-level');
+    expect(reparsed.levels[0].features[0].params.rank).toBe('C');
   });
 });

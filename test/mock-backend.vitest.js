@@ -51,6 +51,45 @@ describe('display 分支纯前端模拟后端 (mock-backend)', () => {
     const treeDetail = await api.resources.getSkillTree('sapphire-star');
     expect(treeDetail.skillTree.name).toBe('苍蓝星技能树');
     expect(treeDetail.skills.map((s) => s.id)).toEqual(['material-gathering', 'guts']);
+
+    // 通用特性 commonFeatures + 新接口
+    expect(schema.commonFeatures.some((cf) => cf.id === 'attribute-boost')).toBe(true);
+    expect(schema.commonFeatures.some((cf) => cf.id === 'grant-spellcasting-level')).toBe(true);
+    const cfList = await api.resources.commonFeatures();
+    expect(cfList.commonFeatures.some((cf) => cf.id === 'attribute-boost')).toBe(true);
+    const cfDetail = await api.resources.getCommonFeature('grant-spellcasting-level');
+    expect(cfDetail.commonFeature.name).toBe('获得施法等级');
+    const cfTpl = await api.resources.template('commonFeature');
+    expect(cfTpl.relativePath).toBe('sample/sampleCommonFeature.md');
+
+    // 角色卡 PUT / PATCH / purchase 与派生特性/攻击/法术/能量池解析
+    const createdChar = await api.characters.create({
+      concepts: { name: '演示角色' },
+      progress: { dStory: 3, cStory: 1, bStory: 0, aStory: 0, sStory: 0, score: 5000, xp: 0 },
+      ownedResources: [],
+    });
+    const purchased = await api.characters.purchase(createdChar.characterId, {
+      revision: createdChar.revision,
+      resourceId: 'origin-magician',
+      level: 1,
+    });
+    expect(purchased.revision).toBe(createdChar.revision + 1);
+    expect(purchased.features.some((f) => f.resourceId === 'origin-magician')).toBe(true);
+    expect(purchased.computed.energyPools.some((p) => p.resourceId === 'origin-magician')).toBe(true);
+
+    const boughtSkill = await api.characters.purchase(createdChar.characterId, {
+      revision: purchased.revision,
+      resourceId: 'skill-flame-slash',
+      level: 1,
+    });
+    expect(boughtSkill.features.some((f) => f.resourceType === 'skill')).toBe(false);
+    expect(boughtSkill.computed.attacks.some((a) => a.resourceId === 'skill-flame-slash')).toBe(true);
+
+    const savedChar = await api.characters.put(createdChar.characterId, {
+      revision: boughtSkill.revision,
+      data: boughtSkill.data,
+    });
+    expect(savedChar.revision).toBe(boughtSkill.revision + 1);
   });
 
   it('支持房间列表、地图 Blob、遭遇初始化、战斗结算、共享掷骰与控制台', async () => {
@@ -88,6 +127,8 @@ describe('display 分支纯前端模拟后端 (mock-backend)', () => {
 
     snap = await api.rooms.placeCombatant(encId, actor.id, { revision: snap.room.revision, x: 1, y: 1 });
     snap = await api.rooms.placeCombatant(encId, monsterCombatant.actorId, { revision: snap.room.revision, x: 2, y: 1 });
+    snap = await api.rooms.setCombatantElevation(encId, actor.id, { revision: snap.room.revision, z: 3 });
+    expect(snap.setupEncounter.combatants.find((c) => c.actorId === actor.id).z).toBe(3);
 
     snap = await api.rooms.startCombat(encId, snap.room.revision);
     expect(snap.activeEncounter.phase).toBe('active');

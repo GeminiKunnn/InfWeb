@@ -93,6 +93,13 @@ function healthSegments(actor) {
   ].map((item) => ({ ...item, percent: Math.min(100, (item.value / max) * 100) }));
 }
 
+function energyPoolPercent(pool) {
+  const max = Math.max(0, Number(pool?.max) || 0);
+  const current = Math.max(0, Number(pool?.current) || 0);
+  if (!max || !current) return 0;
+  return Math.min(100, (current / max) * 100);
+}
+
 async function addCharacterActor() {
   localError.value = '';
   if (!isOwner.value && myPlayerActor.value) {
@@ -484,9 +491,26 @@ async function removeEffect(actor, effect) {
 
             <div v-if="actor.state?.energyPools?.length" class="adv-vital-block">
               <div class="adv-vital-label"><span>能量池</span></div>
-              <div v-for="pool in actor.state.energyPools" :key="pool.id" class="adv-pool-row">
-                <span>{{ pool.name || pool.id }}</span>
-                <b>{{ pool.current }} / {{ pool.max }}</b>
+              <div v-for="pool in actor.state.energyPools" :key="pool.id" class="adv-pool-item">
+                <div class="adv-pool-row">
+                  <span>{{ pool.name || pool.id }}</span>
+                  <b>{{ pool.current }} / {{ pool.max }}</b>
+                </div>
+                <div
+                  class="adv-health-bar thin"
+                  role="progressbar"
+                  :aria-label="pool.name || pool.id"
+                  :aria-valuenow="pool.current ?? 0"
+                  aria-valuemin="0"
+                  :aria-valuemax="pool.max ?? 0"
+                  :title="`${pool.name || pool.id}：${pool.current ?? 0} / ${pool.max ?? 0}`"
+                >
+                  <span
+                    v-if="energyPoolPercent(pool) > 0"
+                    class="adv-health-seg adv-pool-seg"
+                    :style="{ width: `${energyPoolPercent(pool)}%` }"
+                  ></span>
+                </div>
               </div>
             </div>
 

@@ -1,7 +1,7 @@
 {
-  "version": "d2112816984de689856066f8040763331c89d656",
+  "version": "43ef7d2b7d134f4011a46383d569e0be6cc2d86c",
   "schema": {
-    "version": "d2112816984de689856066f8040763331c89d656",
+    "version": "43ef7d2b7d134f4011a46383d569e0be6cc2d86c",
     "resourceTypes": [
       {
         "value": "bloodline",
@@ -41,6 +41,16 @@
       {
         "value": "buff",
         "label": "状态 Buff",
+        "levelMax": 1
+      },
+      {
+        "value": "skillTree",
+        "label": "技能树",
+        "levelMax": 1
+      },
+      {
+        "value": "commonFeature",
+        "label": "通用特性",
         "levelMax": 1
       }
     ],
@@ -287,19 +297,53 @@
       "onAttack",
       "onHit",
       "onDamage",
+      "onBeforeDamage",
       "onDamaged",
+      "onFatalDamage",
+      "onAllyDamaged",
+      "onCastSpell",
+      "onMove",
+      "onHeal",
       "onCombatStart",
       "onCombatEnd",
       "onRoundStart",
       "onRoundEnd",
       "onTurnStart",
-      "onTurnEnd"
+      "onTurnEnd",
+      "isEnergyPoolEmpty",
+      "isEnergyPoolFull",
+      "isHealthFull",
+      "isHealthBelow",
+      "hasBuff"
+    ],
+    "triggerCategories": [
+      {
+        "id": "attack",
+        "label": "攻击流程"
+      },
+      {
+        "id": "damage",
+        "label": "受击与伤害"
+      },
+      {
+        "id": "action",
+        "label": "行动与恢复"
+      },
+      {
+        "id": "lifecycle",
+        "label": "战斗周期"
+      },
+      {
+        "id": "condition",
+        "label": "状态条件"
+      }
     ],
     "triggerList": [
       {
         "id": "onAttack",
         "label": "攻击发起时 (onAttack)",
         "description": "发起攻击掷骰时生效（如临时攻击加值）",
+        "category": "attack",
         "scopes": [
           "attack"
         ]
@@ -308,6 +352,7 @@
         "id": "onHit",
         "label": "攻击命中时 (onHit)",
         "description": "攻击命中目标后触发（如附加状态、回复或伤害）",
+        "category": "attack",
         "scopes": [
           "attack"
         ]
@@ -316,14 +361,76 @@
         "id": "onDamage",
         "label": "造成伤害时 (onDamage)",
         "description": "攻击对目标造成有效伤害后触发",
+        "category": "attack",
         "scopes": [
           "attack"
         ]
       },
       {
+        "id": "onBeforeDamage",
+        "label": "即将受到伤害时 (onBeforeDamage)",
+        "description": "计算出有效伤害、实际扣减生命槽前触发（如自动展开临时生命护盾）",
+        "category": "damage",
+        "scopes": [
+          "passive",
+          "buff"
+        ]
+      },
+      {
         "id": "onDamaged",
         "label": "受到伤害时 (onDamaged)",
-        "description": "角色受到伤害后触发的被动或状态效果",
+        "description": "角色受到有效伤害后触发的被动或状态效果",
+        "category": "damage",
+        "scopes": [
+          "passive",
+          "buff"
+        ]
+      },
+      {
+        "id": "onFatalDamage",
+        "label": "受到致命伤害时 (onFatalDamage)",
+        "description": "本次伤害导致角色进入死亡或昏厥倒地（完好槽归零）时触发（可配合恢复/临时生命实现不屈锁血）",
+        "category": "damage",
+        "scopes": [
+          "passive",
+          "buff"
+        ]
+      },
+      {
+        "id": "onAllyDamaged",
+        "label": "队友受到伤害时 (onAllyDamaged)",
+        "description": "同阵营其他存活单位受到有效伤害后触发（entity.self 为自身，entity.target 为受伤队友）",
+        "category": "damage",
+        "scopes": [
+          "passive",
+          "buff"
+        ]
+      },
+      {
+        "id": "onCastSpell",
+        "label": "施放法术时 (onCastSpell)",
+        "description": "角色施放法术（spell）时触发的被动或状态效果",
+        "category": "action",
+        "scopes": [
+          "passive",
+          "buff"
+        ]
+      },
+      {
+        "id": "onMove",
+        "label": "移动时 (onMove)",
+        "description": "角色在战斗地图完成移动后触发的被动或状态效果",
+        "category": "action",
+        "scopes": [
+          "passive",
+          "buff"
+        ]
+      },
+      {
+        "id": "onHeal",
+        "label": "受到治疗时 (onHeal)",
+        "description": "角色生命槽通过治疗效果实际恢复损伤后触发的被动或状态效果",
+        "category": "action",
         "scopes": [
           "passive",
           "buff"
@@ -333,6 +440,7 @@
         "id": "onCombatStart",
         "label": "战斗开始时 (onCombatStart)",
         "description": "遭遇开战、投完先攻进入战斗状态时触发",
+        "category": "lifecycle",
         "scopes": [
           "passive",
           "buff"
@@ -342,6 +450,7 @@
         "id": "onCombatEnd",
         "label": "战斗结束时 (onCombatEnd)",
         "description": "战斗结束、持久化角色状态前触发",
+        "category": "lifecycle",
         "scopes": [
           "passive",
           "buff"
@@ -351,6 +460,7 @@
         "id": "onRoundStart",
         "label": "大轮开始时 (onRoundStart)",
         "description": "每个大轮开始时按先攻顺序对参战单位触发",
+        "category": "lifecycle",
         "scopes": [
           "passive",
           "buff"
@@ -360,6 +470,7 @@
         "id": "onRoundEnd",
         "label": "大轮结束时 (onRoundEnd)",
         "description": "所有参战单位行动完毕、本大轮结束时按先攻顺序触发",
+        "category": "lifecycle",
         "scopes": [
           "passive",
           "buff"
@@ -369,6 +480,7 @@
         "id": "onTurnStart",
         "label": "回合开始时 (onTurnStart)",
         "description": "轮到该角色回合开始时触发的被动或状态效果",
+        "category": "lifecycle",
         "scopes": [
           "passive",
           "buff"
@@ -378,9 +490,102 @@
         "id": "onTurnEnd",
         "label": "回合结束时 (onTurnEnd)",
         "description": "该角色结束当前回合时触发的被动或状态效果",
+        "category": "lifecycle",
         "scopes": [
           "passive",
           "buff"
+        ]
+      },
+      {
+        "id": "isEnergyPoolEmpty",
+        "label": "能量池为空 (isEnergyPoolEmpty)",
+        "description": "状态条件触发器：判断指定 energyPoolId 是否为空（勾选 negate 表示非空），可供 checkTrigger op 调用",
+        "category": "condition",
+        "scopes": [
+          "condition"
+        ]
+      },
+      {
+        "id": "isEnergyPoolFull",
+        "label": "能量池已满 (isEnergyPoolFull)",
+        "description": "状态条件触发器：判断指定 energyPoolId 是否已满（勾选 negate 表示未满），可供 checkTrigger op 调用",
+        "category": "condition",
+        "scopes": [
+          "condition"
+        ]
+      },
+      {
+        "id": "isHealthFull",
+        "label": "生命值全满 (isHealthFull)",
+        "description": "状态条件触发器：判断目标是否无任何 B/L/A 损伤（勾选 negate 表示已受伤），可供 checkTrigger op 调用",
+        "category": "condition",
+        "scopes": [
+          "condition"
+        ]
+      },
+      {
+        "id": "isHealthBelow",
+        "label": "生命低于阈值 (isHealthBelow)",
+        "description": "状态条件触发器：判断目标完好生命百分比是否 <= percent（勾选 negate 表示高于阈值），可供 checkTrigger op 调用",
+        "category": "condition",
+        "scopes": [
+          "condition"
+        ]
+      },
+      {
+        "id": "hasBuff",
+        "label": "持有指定状态 (hasBuff)",
+        "description": "状态条件触发器：判断目标是否持有指定 buffId 且层数 >= minStacks（勾选 negate 表示未持有），可供 checkTrigger op 调用",
+        "category": "condition",
+        "scopes": [
+          "condition"
+        ]
+      }
+    ],
+    "conditionTriggers": [
+      {
+        "id": "isEnergyPoolEmpty",
+        "label": "能量池为空 (isEnergyPoolEmpty)",
+        "description": "状态条件触发器：判断指定 energyPoolId 是否为空（勾选 negate 表示非空），可供 checkTrigger op 调用",
+        "category": "condition",
+        "scopes": [
+          "condition"
+        ]
+      },
+      {
+        "id": "isEnergyPoolFull",
+        "label": "能量池已满 (isEnergyPoolFull)",
+        "description": "状态条件触发器：判断指定 energyPoolId 是否已满（勾选 negate 表示未满），可供 checkTrigger op 调用",
+        "category": "condition",
+        "scopes": [
+          "condition"
+        ]
+      },
+      {
+        "id": "isHealthFull",
+        "label": "生命值全满 (isHealthFull)",
+        "description": "状态条件触发器：判断目标是否无任何 B/L/A 损伤（勾选 negate 表示已受伤），可供 checkTrigger op 调用",
+        "category": "condition",
+        "scopes": [
+          "condition"
+        ]
+      },
+      {
+        "id": "isHealthBelow",
+        "label": "生命低于阈值 (isHealthBelow)",
+        "description": "状态条件触发器：判断目标完好生命百分比是否 <= percent（勾选 negate 表示高于阈值），可供 checkTrigger op 调用",
+        "category": "condition",
+        "scopes": [
+          "condition"
+        ]
+      },
+      {
+        "id": "hasBuff",
+        "label": "持有指定状态 (hasBuff)",
+        "description": "状态条件触发器：判断目标是否持有指定 buffId 且层数 >= minStacks（勾选 negate 表示未持有），可供 checkTrigger op 调用",
+        "category": "condition",
+        "scopes": [
+          "condition"
         ]
       }
     ],
@@ -500,6 +705,14 @@
         "description": "运行期 op：直接造成固定点数与等级（B/L/A）的伤害。",
         "allowInNested": true,
         "allowInBuff": true
+      },
+      {
+        "op": "checkTrigger",
+        "phase": "runtime",
+        "label": "条件触发校验 (checkTrigger)",
+        "description": "运行期条件 op：调用指定的状态条件型 Trigger（如 isEnergyPoolEmpty / isHealthBelow / hasBuff 等）；不满足则短路中止该特性后续 op。",
+        "allowInNested": true,
+        "allowInBuff": true
       }
     ],
     "buffs": [
@@ -517,6 +730,12 @@
       }
     ],
     "skillTrees": [
+      {
+        "id": "sampleSkillTree",
+        "name": "样例技能树",
+        "summary": "技能树样例模板：复制修改 id、名称与专属技能节点 nodes[]。",
+        "nodes": []
+      },
       {
         "id": "sapphire-star",
         "name": "苍蓝星技能树",
@@ -538,6 +757,94 @@
         ]
       }
     ],
+    "commonFeatureParamKinds": [
+      "attribute",
+      "skill",
+      "slot",
+      "number",
+      "string",
+      "select"
+    ],
+    "commonFeatures": [
+      {
+        "id": "attribute-boost",
+        "name": "属性提升",
+        "summary": "通用属性提升特性：被资源引用时覆写 1～2 项属性及对应加值（默认内在属性池加值）。",
+        "description": "你的基础体魄或潜能得到强化（{{attr1Label}} +{{value1}}{{#if attr2}}、{{attr2Label}} +{{value2}}{{/if}}，{{slotLabel}}属性池加值）。",
+        "params": [
+          {
+            "key": "attr1",
+            "label": "属性 1",
+            "kind": "attribute",
+            "required": true,
+            "default": "strength"
+          },
+          {
+            "key": "value1",
+            "label": "属性 1 加值",
+            "kind": "number",
+            "required": true,
+            "default": 2
+          },
+          {
+            "key": "attr2",
+            "label": "属性 2（可选）",
+            "kind": "attribute",
+            "required": false
+          },
+          {
+            "key": "value2",
+            "label": "属性 2 加值",
+            "kind": "number",
+            "required": false,
+            "default": 2
+          },
+          {
+            "key": "slot",
+            "label": "加值类型",
+            "kind": "slot",
+            "required": true,
+            "default": "inner"
+          }
+        ],
+        "ops": [
+          {
+            "op": "addBonus",
+            "target": "attribute.{{attr1}}.poolBonus.{{slot}}",
+            "value": "{{value1}}"
+          },
+          {
+            "op": "addBonus",
+            "target": "attribute.{{attr2}}.poolBonus.{{slot}}",
+            "value": "{{value2}}",
+            "whenParam": "attr2"
+          }
+        ]
+      },
+      {
+        "id": "grant-spellcasting-level",
+        "name": "获得施法等级",
+        "summary": "通用施法等级特性：赋予 D / C / B / A / S 五级之一的施法等级。",
+        "description": "获得 {{rank}} 级施法等级，用于满足对应评级法术与施法相关前提。",
+        "params": [
+          {
+            "key": "rank",
+            "label": "施法等级（D/C/B/A/S）",
+            "kind": "select",
+            "required": true,
+            "default": "D",
+            "options": [
+              "D",
+              "C",
+              "B",
+              "A",
+              "S"
+            ]
+          }
+        ],
+        "ops": []
+      }
+    ],
     "existingResources": [
       {
         "id": "sapphire-star",
@@ -556,6 +863,18 @@
         "name": "学徒护盾戒指",
         "type": "item",
         "relativePath": "item/item-apprentice-shield-ring.md"
+      },
+      {
+        "id": "bulletproof-vest",
+        "name": "防弹衣",
+        "type": "item",
+        "relativePath": "item/item-bulletproof-vest.md"
+      },
+      {
+        "id": "chainmail",
+        "name": "锁子甲",
+        "type": "item",
+        "relativePath": "item/item-chainmail.md"
       },
       {
         "id": "hemostatic-agent",
@@ -658,6 +977,24 @@
         "name": "战地脉冲",
         "type": "skill",
         "relativePath": "skill/test-rallying-pulse.md"
+      },
+      {
+        "id": "sapphire-star",
+        "name": "苍蓝星技能树",
+        "type": "skillTree",
+        "relativePath": "skill/sapphire-star/skilltree-sapphire-star.md"
+      },
+      {
+        "id": "attribute-boost",
+        "name": "属性提升",
+        "type": "commonFeature",
+        "relativePath": "commonFeature/commonFeature-attribute-boost.md"
+      },
+      {
+        "id": "grant-spellcasting-level",
+        "name": "获得施法等级",
+        "type": "commonFeature",
+        "relativePath": "commonFeature/commonFeature-grant-spellcasting-level.md"
       }
     ],
     "sampleTemplates": [
@@ -674,6 +1011,13 @@
         "type": "buff",
         "filename": "sampleBuff.md",
         "relativePath": "sample/sampleBuff.md"
+      },
+      {
+        "id": "sample-common-feature",
+        "name": "示例通用特性",
+        "type": "commonFeature",
+        "filename": "sampleCommonFeature.md",
+        "relativePath": "sample/sampleCommonFeature.md"
       },
       {
         "id": "sampleCultivation",
@@ -716,6 +1060,13 @@
         "type": "skill",
         "filename": "sampleSkill.md",
         "relativePath": "sample/sampleSkill.md"
+      },
+      {
+        "id": "sampleSkillTree",
+        "name": "样例技能树",
+        "type": "skillTree",
+        "filename": "sampleSkillTree.md",
+        "relativePath": "sample/sampleSkillTree.md"
       },
       {
         "id": "sampleTitle",
@@ -1027,6 +1378,13 @@
               },
               "ops": [
                 {
+                  "op": "checkTrigger",
+                  "trigger": "isEnergyPoolEmpty",
+                  "energyPoolId": "magic",
+                  "negate": true,
+                  "onTrigger": true
+                },
+                {
                   "op": "grantTempHealth",
                   "value": 1,
                   "onTrigger": true
@@ -1038,6 +1396,91 @@
       ],
       "prose": "# 学徒护盾戒指（origin 迁移）\n\n迁移自 `docs/Origin/资源列表/物品/饰品类/无支线/魔幻-戒指-学徒护盾戒指.txt`。\n\n## 原始正文\n\n学徒护盾戒指\n无支线\n500\n\n介绍：在某个魔法国度，法师公会为了保护尚未掌握护盾术的小学徒，\n创造出了这一戒指，能够为脆皮学徒提供一点微不足道的保护。\n\n效果：当你的魔力能量池不为空时，每回合开始时自动获得1点点数护盾。\n\n该护盾无法叠加。\n\n## 迁移说明\n\n- 接入战斗生命周期触发器 `onTurnStart`，每回合开始时自动执行 `grantTempHealth { target: self, value: 1 }`（临时生命与已有值取高，天然不叠加）。\n- “魔力能量池不为空”的前置条件判断暂未自动化，战斗中如魔力耗尽请由主持人/玩家注意。",
       "_relativePath": "item/item-apprentice-shield-ring.md"
+    },
+    {
+      "id": "bulletproof-vest",
+      "name": "防弹衣",
+      "type": "item",
+      "levelMax": 1,
+      "rank": "无支线",
+      "price": "500",
+      "prerequisite": "无",
+      "summary": "内含前后两块防弹插板的制式防弹衣，提供 2 点盔甲护甲与【抵破甲2】【防弹】。",
+      "essence": "科幻",
+      "tags": [
+        "装备",
+        "盔甲",
+        "护甲"
+      ],
+      "itemKind": "equipment",
+      "levels": [
+        {
+          "level": 1,
+          "name": "防弹衣",
+          "rank": "无支线",
+          "price": "500",
+          "features": [
+            {
+              "id": "bulletproof-vest-armor",
+              "name": "制式护甲",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "defense.armor.armor",
+                  "value": 2
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prose": "# 防弹衣（origin 迁移）\n\n迁移自 `docs/Origin/资源列表/物品/盔甲类/无支线/科幻-盔甲-防弹衣.txt`。\n\n## 原始正文\n\n防弹衣\n无支线\n500\n\n介绍：内含前后各两块防弹插板的制式防弹衣，能够有效抵御大部分步枪弹的穿透力。\n\n特性：【抵破甲2】【防弹】\n\n盔甲护甲：2\n\n## 迁移说明\n\n- 盔甲护甲 2：通过 `addBonus` 注入 `defense.armor.armor` +2（装备后自动计入角色总护甲）。\n- 【抵破甲2】【防弹】保留在说明文本中。",
+      "_relativePath": "item/item-bulletproof-vest.md"
+    },
+    {
+      "id": "chainmail",
+      "name": "锁子甲",
+      "type": "item",
+      "levelMax": 1,
+      "rank": "无支线",
+      "price": "500",
+      "prerequisite": "无",
+      "summary": "由无数小型圆环锁扣制成的制式盔甲，提供 2 点盔甲护甲，对冷兵器锐伤有额外抗性。",
+      "essence": "通用",
+      "tags": [
+        "装备",
+        "盔甲",
+        "护甲"
+      ],
+      "itemKind": "equipment",
+      "levels": [
+        {
+          "level": 1,
+          "name": "锁子甲",
+          "rank": "无支线",
+          "price": "500",
+          "features": [
+            {
+              "id": "chainmail-armor",
+              "name": "环锁护甲",
+              "ops": [
+                {
+                  "op": "addBonus",
+                  "target": "defense.armor.armor",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "id": "chainmail-slash-resist",
+              "name": "抵抗斩击",
+              "ops": []
+            }
+          ]
+        }
+      ],
+      "prose": "# 锁子甲（origin 迁移）\n\n迁移自 `docs/Origin/资源列表/物品/盔甲类/无支线/自然-盔甲-锁子甲.txt`。\n\n## 原始正文\n\n锁子甲\n无支线\n500\n\n介绍：用无数小型圆环锁扣制成的一种制式装备，能吸收相当程度的冲击力\n对于冷兵器拥有强大的防护能力。\n\n需求装备位：躯干\n特性：【抵破甲2】\n\n抵抗斩击：对于物理伤害-锐伤，额外获得4点抵破甲\n\n盔甲护甲：2\n\n## 迁移说明\n\n- 盔甲护甲 2：通过 `addBonus` 注入 `defense.armor.armor` +2（装备后自动计入角色总护甲）。\n- 【抵破甲2】与抵抗斩击（对锐伤 +4 抵破甲）保留在说明文本与结构中。",
+      "_relativePath": "item/item-chainmail.md"
     },
     {
       "id": "hemostatic-agent",
@@ -2652,6 +3095,19 @@
   ],
   "skillTrees": [
     {
+      "id": "sampleSkillTree",
+      "name": "样例技能树",
+      "type": "skillTree",
+      "summary": "技能树样例模板：复制修改 id、名称与专属技能节点 nodes[]。",
+      "tags": [
+        "模板",
+        "技能树"
+      ],
+      "nodes": [],
+      "prose": "# 样例技能树\n\n在下方编写该技能树的背景与兑换说明；每个专属技能仍为独立的 `type: skill` 文件，存放在 `resources/skill/<treeId>/` 下。",
+      "_relativePath": "sample/sampleSkillTree.md"
+    },
+    {
       "id": "sapphire-star",
       "name": "苍蓝星技能树",
       "type": "skillTree",
@@ -2678,6 +3134,136 @@
       ],
       "prose": "# 苍蓝星技能树\n\n由血统 [bloodline-sapphire-star.md](../../bloodline/bloodline-sapphire-star.md) 解锁的专属技能树。\n\n- **D 级**：素材采集（开启技能树时赠送）\n- **C 级**：毅力（C+1000）",
       "_relativePath": "skill/sapphire-star/skilltree-sapphire-star.md"
+    }
+  ],
+  "commonFeatures": [
+    {
+      "id": "attribute-boost",
+      "name": "属性提升",
+      "type": "commonFeature",
+      "summary": "通用属性提升特性：被资源引用时覆写 1～2 项属性及对应加值（默认内在属性池加值）。",
+      "description": "你的基础体魄或潜能得到强化（{{attr1Label}} +{{value1}}{{#if attr2}}、{{attr2Label}} +{{value2}}{{/if}}，{{slotLabel}}属性池加值）。",
+      "tags": [
+        "通用特性",
+        "属性"
+      ],
+      "params": [
+        {
+          "key": "attr1",
+          "label": "属性 1",
+          "kind": "attribute",
+          "required": true,
+          "default": "strength"
+        },
+        {
+          "key": "value1",
+          "label": "属性 1 加值",
+          "kind": "number",
+          "required": true,
+          "default": 2
+        },
+        {
+          "key": "attr2",
+          "label": "属性 2（可选）",
+          "kind": "attribute",
+          "required": false
+        },
+        {
+          "key": "value2",
+          "label": "属性 2 加值",
+          "kind": "number",
+          "required": false,
+          "default": 2
+        },
+        {
+          "key": "slot",
+          "label": "加值类型",
+          "kind": "slot",
+          "required": true,
+          "default": "inner"
+        }
+      ],
+      "ops": [
+        {
+          "op": "addBonus",
+          "target": "attribute.{{attr1}}.poolBonus.{{slot}}",
+          "value": "{{value1}}"
+        },
+        {
+          "op": "addBonus",
+          "target": "attribute.{{attr2}}.poolBonus.{{slot}}",
+          "value": "{{value2}}",
+          "whenParam": "attr2"
+        }
+      ],
+      "prose": "# 属性提升（通用特性）\n\n供血统、改造、修炼、流派等资源直接引用的通用特性。引用时覆写 `attr1 / value1`（及可选的 `attr2 / value2 / slot`），后端加载时会自动展开为标准的 `addBonus` 与中文效果描述。",
+      "_relativePath": "commonFeature/commonFeature-attribute-boost.md"
+    },
+    {
+      "id": "grant-spellcasting-level",
+      "name": "获得施法等级",
+      "type": "commonFeature",
+      "summary": "通用施法等级特性：赋予 D / C / B / A / S 五级之一的施法等级。",
+      "description": "获得 {{rank}} 级施法等级，用于满足对应评级法术与施法相关前提。",
+      "tags": [
+        "通用特性",
+        "施法"
+      ],
+      "params": [
+        {
+          "key": "rank",
+          "label": "施法等级（D/C/B/A/S）",
+          "kind": "select",
+          "required": true,
+          "default": "D",
+          "options": [
+            "D",
+            "C",
+            "B",
+            "A",
+            "S"
+          ]
+        }
+      ],
+      "ops": [],
+      "prose": "# 获得施法等级（通用特性）\n\n供施法类血统、修炼体系或职业资源引用的通用特性，按规则书采用 **D / C / B / A / S** 五级施法等级。",
+      "_relativePath": "commonFeature/commonFeature-grant-spellcasting-level.md"
+    },
+    {
+      "id": "sample-common-feature",
+      "name": "示例通用特性",
+      "type": "commonFeature",
+      "summary": "通用特性模板：可声明覆写参数 params，并在 description 与 ops 中使用 {{参数名}} 占位符。",
+      "description": "这是一个通用特性示例（{{attr1Label}} +{{value1}}）。",
+      "tags": [
+        "模板",
+        "通用特性"
+      ],
+      "params": [
+        {
+          "key": "attr1",
+          "label": "属性",
+          "kind": "attribute",
+          "required": true,
+          "default": "strength"
+        },
+        {
+          "key": "value1",
+          "label": "加值",
+          "kind": "number",
+          "required": true,
+          "default": 1
+        }
+      ],
+      "ops": [
+        {
+          "op": "addBonus",
+          "target": "attribute.{{attr1}}.poolBonus.inner",
+          "value": "{{value1}}"
+        }
+      ],
+      "prose": "# 示例通用特性模板\n\n在资源中通过 `ref: <通用特性id>` + `params` 引用本特性，后端加载时自动展开为标准特性。",
+      "_relativePath": "sample/sampleCommonFeature.md"
     }
   ],
   "samples": [
@@ -2871,6 +3457,46 @@
         "note": "遭遇级临时 Buff 样例，战斗结束后清除；效果留空待后续编写。",
         "features": [],
         "prose": "# 样例临时状态\n\n演示 `resources/buff/*.md` 的遭遇级（`encounter`）模块化 Buff 模板。`features` 现留空，后续可按与资源同构的 `features[].{ id, name, trigger?, ops[] }` 填写具体 Effect-op 效果。"
+      }
+    },
+    {
+      "type": "commonFeature",
+      "filename": "sampleCommonFeature.md",
+      "relativePath": "sample/sampleCommonFeature.md",
+      "template": {
+        "id": "sample-common-feature",
+        "name": "示例通用特性",
+        "type": "commonFeature",
+        "summary": "通用特性模板：可声明覆写参数 params，并在 description 与 ops 中使用 {{参数名}} 占位符。",
+        "description": "这是一个通用特性示例（{{attr1Label}} +{{value1}}）。",
+        "tags": [
+          "模板",
+          "通用特性"
+        ],
+        "params": [
+          {
+            "key": "attr1",
+            "label": "属性",
+            "kind": "attribute",
+            "required": true,
+            "default": "strength"
+          },
+          {
+            "key": "value1",
+            "label": "加值",
+            "kind": "number",
+            "required": true,
+            "default": 1
+          }
+        ],
+        "ops": [
+          {
+            "op": "addBonus",
+            "target": "attribute.{{attr1}}.poolBonus.inner",
+            "value": "{{value1}}"
+          }
+        ],
+        "prose": "# 示例通用特性模板\n\n在资源中通过 `ref: <通用特性id>` + `params` 引用本特性，后端加载时自动展开为标准特性。"
       }
     },
     {
@@ -3351,6 +3977,23 @@
           }
         ],
         "prose": "# 样例技能\n\n技能资源模板，当前只有 1 级，等级名为「基础掌握」，该等级包含特性「熟练技艺」。`ops` 可组合数值加值、`grantAttack`、`grantSpell` 等效果单元，本例展示 `addBonus` 与 `grantSpell`。\n\n> 本文件只作格式模板，数值与效果没有实际游戏意义。"
+      }
+    },
+    {
+      "type": "skillTree",
+      "filename": "sampleSkillTree.md",
+      "relativePath": "sample/sampleSkillTree.md",
+      "template": {
+        "id": "sampleSkillTree",
+        "name": "样例技能树",
+        "type": "skillTree",
+        "summary": "技能树样例模板：复制修改 id、名称与专属技能节点 nodes[]。",
+        "tags": [
+          "模板",
+          "技能树"
+        ],
+        "nodes": [],
+        "prose": "# 样例技能树\n\n在下方编写该技能树的背景与兑换说明；每个专属技能仍为独立的 `type: skill` 文件，存放在 `resources/skill/<treeId>/` 下。"
       }
     },
     {

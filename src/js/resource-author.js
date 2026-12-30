@@ -13,6 +13,8 @@ const LEVEL_MAX_BY_TYPE = {
   skill: 1,
   item: 1,
   buff: 1,
+  skillTree: 1,
+  commonFeature: 1,
 };
 
 let uidSeq = 1;
@@ -34,17 +36,88 @@ export function buildCanonicalFilename(type, id) {
   return `${safeType}-${safeId}.md`;
 }
 
+export const DEFAULT_TRIGGER_CATEGORIES = [
+  { id: 'attack', label: '攻击流程' },
+  { id: 'damage', label: '受击与伤害' },
+  { id: 'action', label: '行动与恢复' },
+  { id: 'lifecycle', label: '战斗周期' },
+  { id: 'condition', label: '状态条件' },
+];
+
+const LIFECYCLE_TRIGGER_IDS = new Set([
+  'oncombatstart',
+  'oncombatend',
+  'onroundstart',
+  'onroundend',
+  'onturnstart',
+  'onturnend',
+]);
+const ATTACK_FLOW_TRIGGER_IDS = new Set(['onattack', 'onhit', 'ondamage']);
+const DAMAGE_TRIGGER_IDS = new Set(['onbeforedamage', 'ondamaged', 'onfataldamage', 'onallydamaged']);
+const CONDITION_TRIGGER_ID_SET = new Set([
+  'isenergypoolempty',
+  'isenergypoolfull',
+  'ishealthfull',
+  'ishealthbelow',
+  'hasbuff',
+]);
+
+export function inferTriggerCategory(trigger) {
+  if (trigger?.category) return trigger.category;
+  const lower = String(trigger?.id || '').trim().toLowerCase();
+  if (CONDITION_TRIGGER_ID_SET.has(lower)) return 'condition';
+  if (LIFECYCLE_TRIGGER_IDS.has(lower)) return 'lifecycle';
+  if (ATTACK_FLOW_TRIGGER_IDS.has(lower)) return 'attack';
+  if (DAMAGE_TRIGGER_IDS.has(lower)) return 'damage';
+  return 'action';
+}
+
 export function normalizeTriggerList(schema) {
   if (Array.isArray(schema?.triggerList) && schema.triggerList.length) {
-    return schema.triggerList;
+    return schema.triggerList.map((tr) => ({
+      ...tr,
+      category: inferTriggerCategory(tr),
+    }));
   }
   const fallbackNames = Array.isArray(schema?.triggers) ? schema.triggers : [];
   return fallbackNames.map((id) => ({
     id,
     label: id,
     description: '',
+    category: inferTriggerCategory({ id }),
     scopes: [],
   }));
+}
+
+export function normalizeTriggerCategories(schema) {
+  if (Array.isArray(schema?.triggerCategories) && schema.triggerCategories.length) {
+    return schema.triggerCategories;
+  }
+  return DEFAULT_TRIGGER_CATEGORIES;
+}
+
+export function normalizeConditionTriggers(schema) {
+  if (Array.isArray(schema?.conditionTriggers) && schema.conditionTriggers.length) {
+    return schema.conditionTriggers.map((tr) => ({ ...tr, category: 'condition' }));
+  }
+  return normalizeTriggerList(schema).filter((tr) => tr.category === 'condition');
+}
+
+export function groupTriggersByCategory(triggers, categories = DEFAULT_TRIGGER_CATEGORIES) {
+  const catList = Array.isArray(categories) && categories.length ? categories : DEFAULT_TRIGGER_CATEGORIES;
+  const labelMap = new Map(catList.map((c) => [c.id, c.label]));
+  const buckets = new Map();
+  for (const c of catList) {
+    buckets.set(c.id, { id: c.id, label: c.label, items: [] });
+  }
+  for (const tr of Array.isArray(triggers) ? triggers : []) {
+    const catId = inferTriggerCategory(tr);
+    if (!buckets.has(catId)) {
+      buckets.set(catId, { id: catId, label: labelMap.get(catId) || catId, items: [] });
+    }
+    buckets.get(catId).items.push(tr);
+  }
+  return [...buckets.values()].filter((g) => g.items.length > 0);
 }
 
 export function createEmptyOp(opName = 'addBonus') {
@@ -67,6 +140,7 @@ export function createEmptyOp(opName = 'addBonus') {
     skill: 'weaponry',
     availableWhen: 'motion',
     rangeCells: 1,
+    aoeRadius: 0,
     damageType: opName === 'grantSpell' ? 'energy' : 'physical',
     severity: 'L',
     actionCost: 'standard',
@@ -99,18 +173,78 @@ export function createEmptyOp(opName = 'addBonus') {
     a: 0,
     tempHealth: 3,
     amount: 2,
+    // checkTrigger (调用状态条件型 Trigger)
+    trigger: 'isEnergyPoolEmpty',
+    negate: false,
+    percent: 50,
+    minStacks: 1,
   };
   if (opName === 'grantEnergyPool') {
     base.energyPoolId = 'mana';
   }
+  if (opName === 'checkTrigger') {
+    base.trigger = 'isEnergyPoolEmpty';
+    base.energyPoolId = 'magic';
+    base.opTarget = 'entity.self';
+  }
   return base;
+}
+
+export function createEmptySkillTreeNode() {
+  return {
+    _key: nextKey('node'),
+    skillId: '',
+    rank: '',
+    requiredLevel: 1,
+    free: false,
+    note: '',
+  };
 }
 
 export function createEmptyFeature(index = 1, prefix = 'feature') {
   return {
     _key: nextKey('feat'),
+    isRef: false,
+    ref: '',
+    params: {},
     id: `${prefix}-${index}`,
     name: `特性 ${index}`,
+    description: '',
+    hasTrigger: false,
+    triggerCondition: 'onHit',
+    ops: [],
+  };
+}
+
+export function createEmptyCommonParam(index = 1) {
+  return {
+    _key: nextKey('param'),
+    key: `param${index}`,
+    label: `参数 ${index}`,
+    kind: 'string',
+    required: false,
+    defaultValue: '',
+    optionsText: '',
+  };
+}
+
+export function createEmptyFeatureRef(commonDef = null) {
+  const params = {};
+  for (const p of commonDef?.params || []) {
+    if (p.default !== undefined && p.default !== null && p.default !== '') {
+      params[p.key] = p.default;
+    } else {
+      params[p.key] = '';
+    }
+  }
+  return {
+    _key: nextKey('feat'),
+    isRef: true,
+    ref: commonDef?.id || 'attribute-boost',
+    params,
+    id: '',
+    name: '',
+    description: '',
     hasTrigger: false,
     triggerCondition: 'onHit',
     ops: [],
@@ -157,9 +291,16 @@ export function createEmptyDraft(type = 'skill') {
     skillTree: '',
     summary: '',
     tagsText: '',
+    // commonFeature specific
+    description: '',
+    hasTrigger: false,
+    triggerCondition: 'onHit',
+    params: safeType === 'commonFeature' ? [] : [],
+    ops: safeType === 'commonFeature' ? [] : [],
     // hierarchy
-    levels: safeType === 'buff' ? [] : [createEmptyLevel(1)],
+    levels: (safeType === 'buff' || safeType === 'skillTree' || safeType === 'commonFeature') ? [] : [createEmptyLevel(1)],
     features: safeType === 'buff' ? [] : [],
+    nodes: safeType === 'skillTree' ? [] : [],
     // markdown body
     prose: '',
   };
@@ -211,6 +352,8 @@ export function buildAddBonusTarget({
     return `spell.${cleanText(spellId) || '<spellId>'}.extraSuccessBonus.${slot}`;
   case 'energyPool':
     return `energyPool.${cleanText(poolId) || '<poolId>'}.bonuses.${slot}`;
+  case 'defenseArmor':
+    return `defense.armor.${slot}`;
   case 'custom':
     return cleanText(customTarget);
   default:
@@ -226,10 +369,29 @@ function serializeMaxDamage(op) {
 }
 
 function buildFeatureObject(feature, { isNested = false } = {}) {
+  if (feature.isRef && cleanText(feature.ref)) {
+    const refObj = { ref: cleanText(feature.ref) };
+    if (cleanText(feature.id)) refObj.id = cleanText(feature.id);
+    if (cleanText(feature.name)) refObj.name = cleanText(feature.name);
+    if (cleanText(feature.description)) refObj.description = cleanText(feature.description);
+    const cleanedParams = {};
+    for (const [k, v] of Object.entries(feature.params || {})) {
+      if (v === '' || v === null || v === undefined) continue;
+      cleanedParams[k] = v;
+    }
+    if (Object.keys(cleanedParams).length > 0) {
+      refObj.params = cleanedParams;
+    }
+    return refObj;
+  }
+
   const obj = {
     id: cleanText(feature.id),
     name: cleanText(feature.name),
   };
+  if (cleanText(feature.description)) {
+    obj.description = cleanText(feature.description);
+  }
   if (feature.hasTrigger && cleanText(feature.triggerCondition)) {
     obj.trigger = { condition: cleanText(feature.triggerCondition) };
   }
@@ -247,6 +409,8 @@ function buildOpObject(op, { hasParentTrigger = false, isNested = false } = {}) 
     out.target = cleanText(op.target);
     if (op.valueMode === 'formula' && cleanText(op.formula)) {
       out.formula = cleanText(op.formula);
+    } else if (typeof op.value === 'string' && op.value.includes('{{')) {
+      out.value = cleanText(op.value);
     } else {
       out.value = toInt(op.value, 0);
     }
@@ -258,6 +422,7 @@ function buildOpObject(op, { hasParentTrigger = false, isNested = false } = {}) 
     out.skill = op.skill || 'weaponry';
     out.availableWhen = cleanText(op.availableWhen) || 'motion';
     out.rangeCells = Math.max(1, toInt(op.rangeCells, 1));
+    if (toInt(op.aoeRadius, 0) >= 1) out.aoeRadius = toInt(op.aoeRadius, 1);
     out.damageType = cleanText(op.damageType) || 'physical';
     out.severity = op.severity || 'L';
     out.actionCost = op.actionCost || 'standard';
@@ -281,6 +446,7 @@ function buildOpObject(op, { hasParentTrigger = false, isNested = false } = {}) 
       out.energyPoolId = cleanText(op.energyPoolId);
     }
     out.rangeCells = Math.max(1, toInt(op.rangeCells, 1));
+    if (toInt(op.aoeRadius, 0) >= 1) out.aoeRadius = toInt(op.aoeRadius, 1);
     out.damageType = cleanText(op.damageType) || 'energy';
     out.severity = op.severity || 'L';
     out.actionCost = op.actionCost || 'standard';
@@ -328,11 +494,29 @@ function buildOpObject(op, { hasParentTrigger = false, isNested = false } = {}) 
     if (isNested || cleanText(op.opTarget)) out.target = cleanText(op.opTarget) || 'entity.target';
     out.amount = Math.max(1, toInt(op.amount, 1));
     out.severity = op.severity || 'L';
+  } else if (op.op === 'checkTrigger') {
+    const condTrigger = cleanText(op.trigger) || 'isEnergyPoolEmpty';
+    out.trigger = condTrigger;
+    if (cleanText(op.opTarget)) out.target = cleanText(op.opTarget);
+    if (condTrigger === 'isEnergyPoolEmpty' || condTrigger === 'isEnergyPoolFull') {
+      out.energyPoolId = cleanText(op.energyPoolId) || 'magic';
+    } else if (condTrigger === 'isHealthBelow') {
+      out.percent = Math.max(0, Math.min(100, toInt(op.percent, 50)));
+    } else if (condTrigger === 'hasBuff') {
+      out.buffId = cleanText(op.buffId);
+      const minStacks = Math.max(1, toInt(op.minStacks, 1));
+      if (minStacks > 1) out.minStacks = minStacks;
+    }
+    if (op.negate) out.negate = true;
   }
 
   if (hasParentTrigger && op.onTrigger) {
     out.onTrigger = true;
   }
+  if (cleanText(op.whenParam)) {
+    out.whenParam = cleanText(op.whenParam);
+  }
+
   return out;
 }
 
@@ -350,6 +534,54 @@ export function buildFrontMatterObject(draft) {
     name: cleanText(draft.name),
     type: draft.type,
   };
+
+  if (draft.type === 'commonFeature') {
+    if (cleanText(draft.summary)) obj.summary = cleanText(draft.summary);
+    if (cleanText(draft.description)) obj.description = cleanText(draft.description);
+    if (tags.length) obj.tags = tags;
+    if (draft.hasTrigger && cleanText(draft.triggerCondition)) {
+      obj.trigger = { condition: cleanText(draft.triggerCondition) };
+    }
+    obj.params = (Array.isArray(draft.params) ? draft.params : [])
+      .filter((p) => cleanText(p.key))
+      .map((p) => {
+        const item = {
+          key: cleanText(p.key),
+          label: cleanText(p.label) || cleanText(p.key),
+          kind: p.kind || 'string',
+          required: Boolean(p.required),
+        };
+        const defText = cleanText(p.defaultValue);
+        if (defText !== '') {
+          item.default = item.kind === 'number' && Number.isFinite(Number(defText)) ? Number(defText) : defText;
+        }
+        const opts = parseTagsText(p.optionsText);
+        if (opts.length) item.options = opts;
+        return item;
+      });
+    obj.ops = (Array.isArray(draft.ops) ? draft.ops : []).map((op) => buildOpObject(op, {
+      hasParentTrigger: Boolean(obj.trigger),
+      isNested: false,
+    }));
+    return obj;
+  }
+
+  if (draft.type === 'skillTree') {
+    if (cleanText(draft.summary)) obj.summary = cleanText(draft.summary);
+    if (tags.length) obj.tags = tags;
+    obj.nodes = (Array.isArray(draft.nodes) ? draft.nodes : [])
+      .filter((n) => cleanText(n.skillId))
+      .map((n) => {
+        const node = { skillId: cleanText(n.skillId) };
+        if (cleanText(n.rank)) node.rank = cleanText(n.rank);
+        const reqLv = toInt(n.requiredLevel, 1);
+        if (reqLv >= 1) node.requiredLevel = reqLv;
+        if (n.free) node.free = true;
+        if (cleanText(n.note)) node.note = cleanText(n.note);
+        return node;
+      });
+    return obj;
+  }
 
   if (draft.type === 'buff') {
     obj.persistence = draft.persistence || 'encounter';
@@ -475,11 +707,15 @@ export function compileResourceMarkdown(draft) {
 function opFromDefinition(raw) {
   const op = createEmptyOp(raw.op || 'addBonus');
   op.onTrigger = Boolean(raw.onTrigger);
+  if (raw.whenParam) op.whenParam = String(raw.whenParam);
   if (raw.op === 'addBonus') {
     op.target = raw.target || '';
     if (raw.formula != null) {
       op.valueMode = 'formula';
       op.formula = String(raw.formula);
+    } else if (typeof raw.value === 'string' && raw.value.includes('{{')) {
+      op.valueMode = 'value';
+      op.value = raw.value;
     } else {
       op.valueMode = 'value';
       op.value = toInt(raw.value, 0);
@@ -501,6 +737,7 @@ function opFromDefinition(raw) {
     op.name = raw.name || '';
     op.availableWhen = raw.availableWhen || 'motion';
     op.rangeCells = toInt(raw.rangeCells, 1);
+    op.aoeRadius = raw.aoeRadius != null ? toInt(raw.aoeRadius, 0) : 0;
     op.damageType = raw.damageType || (raw.op === 'grantSpell' ? 'energy' : 'physical');
     op.severity = raw.severity || 'L';
     op.actionCost = raw.actionCost || 'standard';
@@ -551,15 +788,41 @@ function opFromDefinition(raw) {
     op.opTarget = raw.target || 'entity.target';
     op.amount = toInt(raw.amount, 1);
     op.severity = raw.severity || 'L';
+  } else if (raw.op === 'checkTrigger') {
+    op.trigger = raw.trigger || 'isEnergyPoolEmpty';
+    op.opTarget = raw.target || 'entity.self';
+    op.energyPoolId = raw.energyPoolId || 'magic';
+    op.percent = toInt(raw.percent, 50);
+    op.buffId = raw.buffId || '';
+    op.minStacks = toInt(raw.minStacks, 1);
+    op.negate = Boolean(raw.negate);
   }
   return op;
 }
 
 function featureFromDefinition(raw) {
+  if (typeof raw?.ref === 'string' && raw.ref.trim()) {
+    return {
+      _key: nextKey('feat'),
+      isRef: true,
+      ref: raw.ref.trim(),
+      params: raw.params && typeof raw.params === 'object' ? { ...raw.params } : {},
+      id: '',
+      name: '',
+      description: '',
+      hasTrigger: false,
+      triggerCondition: 'onHit',
+      ops: [],
+    };
+  }
   return {
     _key: nextKey('feat'),
+    isRef: false,
+    ref: '',
+    params: {},
     id: raw.id || '',
     name: raw.name || '',
+    description: raw.description || '',
     hasTrigger: Boolean(raw.trigger && raw.trigger.condition),
     triggerCondition: raw.trigger?.condition || 'onHit',
     ops: (Array.isArray(raw.ops) ? raw.ops : []).map(opFromDefinition),
@@ -579,6 +842,40 @@ export function draftFromResourceDefinition(def) {
   draft.summary = def.summary || '';
   draft.tagsText = Array.isArray(def.tags) ? def.tags.join(', ') : '';
   draft.prose = def.prose || '';
+
+  if (def.type === 'commonFeature') {
+    draft.description = def.description || '';
+    draft.hasTrigger = Boolean(def.trigger && def.trigger.condition);
+    draft.triggerCondition = def.trigger?.condition || 'onHit';
+    draft.params = (Array.isArray(def.params) ? def.params : []).map((p) => ({
+      _key: nextKey('param'),
+      key: p.key || '',
+      label: p.label || p.key || '',
+      kind: p.kind || 'string',
+      required: Boolean(p.required),
+      defaultValue: p.default != null ? String(p.default) : '',
+      optionsText: Array.isArray(p.options) ? p.options.join(', ') : '',
+    }));
+    draft.ops = (Array.isArray(def.ops) ? def.ops : []).map(opFromDefinition);
+    draft.levels = [];
+    draft.features = [];
+    draft.nodes = [];
+    return draft;
+  }
+
+  if (def.type === 'skillTree') {
+    draft.nodes = (Array.isArray(def.nodes) ? def.nodes : []).map((n) => ({
+      _key: nextKey('node'),
+      skillId: n.skillId || '',
+      rank: n.rank || '',
+      requiredLevel: n.requiredLevel ?? 1,
+      free: Boolean(n.free),
+      note: n.note || '',
+    }));
+    draft.levels = [];
+    draft.features = [];
+    return draft;
+  }
 
   if (def.type === 'buff') {
     draft.persistence = def.persistence || 'encounter';

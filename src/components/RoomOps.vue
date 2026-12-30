@@ -44,6 +44,10 @@ const stateForm = reactive({
 const progressForm = reactive({
   mode: 'delta',
   dStory: 0,
+  cStory: 0,
+  bStory: 0,
+  aStory: 0,
+  sStory: 0,
   score: 0,
   xp: 0,
 });
@@ -211,7 +215,8 @@ async function submitProgress(override = null) {
   }
   const mode = override ? override.mode : progressForm.mode;
   const payload = { actorId: selectedActor.value.id, mode };
-  for (const field of ['dStory', 'score', 'xp']) {
+  const progressFields = ['dStory', 'cStory', 'bStory', 'aStory', 'sStory', 'score', 'xp'];
+  for (const field of progressFields) {
     const raw = override ? override[field] : progressForm[field];
     if (raw === '' || raw === null || raw === undefined) continue;
     const val = toInteger(raw, NaN);
@@ -226,7 +231,7 @@ async function submitProgress(override = null) {
     }
     payload[field] = val;
   }
-  if (payload.dStory === undefined && payload.score === undefined && payload.xp === undefined) {
+  if (progressFields.every((field) => payload[field] === undefined)) {
     localError.value = '请至少填写一项非零的支线点、分数或经验值变动。';
     return;
   }
@@ -238,6 +243,10 @@ async function submitProgress(override = null) {
   if (res) {
     if (!override) {
       progressForm.dStory = 0;
+      progressForm.cStory = 0;
+      progressForm.bStory = 0;
+      progressForm.aStory = 0;
+      progressForm.sStory = 0;
       progressForm.score = 0;
       progressForm.xp = 0;
     }
@@ -484,24 +493,46 @@ async function submitAdminOp() {
           <div class="adv-actions">
             <span v-if="sheetLoading" class="adv-hint">加载角色卡…</span>
             <template v-else-if="actorSheet && actorSheet.progress">
-              <span class="adv-badge">支线 D：{{ actorSheet.progress.dStory }}</span>
+              <span class="adv-badge">S:{{ actorSheet.progress.sStory || 0 }}</span>
+              <span class="adv-badge">A:{{ actorSheet.progress.aStory || 0 }}</span>
+              <span class="adv-badge">B:{{ actorSheet.progress.bStory || 0 }}</span>
+              <span class="adv-badge">C:{{ actorSheet.progress.cStory || 0 }}</span>
+              <span class="adv-badge">D:{{ actorSheet.progress.dStory || 0 }}</span>
               <span class="adv-badge">分数：{{ actorSheet.progress.score }}</span>
               <span class="adv-badge">XP：{{ actorSheet.progress.xp }}</span>
             </template>
           </div>
         </div>
 
-        <div class="adv-form-grid four">
+        <div class="adv-form-grid five">
+          <label class="adv-field">
+            <span>D 级支线 dStory</span>
+            <input v-model.number="progressForm.dStory" class="adv-input" type="number" step="1" />
+          </label>
+          <label class="adv-field">
+            <span>C 级支线 cStory</span>
+            <input v-model.number="progressForm.cStory" class="adv-input" type="number" step="1" />
+          </label>
+          <label class="adv-field">
+            <span>B 级支线 bStory</span>
+            <input v-model.number="progressForm.bStory" class="adv-input" type="number" step="1" />
+          </label>
+          <label class="adv-field">
+            <span>A 级支线 aStory</span>
+            <input v-model.number="progressForm.aStory" class="adv-input" type="number" step="1" />
+          </label>
+          <label class="adv-field">
+            <span>S 级支线 sStory</span>
+            <input v-model.number="progressForm.sStory" class="adv-input" type="number" step="1" />
+          </label>
+        </div>
+        <div class="adv-form-grid three">
           <label class="adv-field">
             <span>操作模式</span>
             <select v-model="progressForm.mode" class="adv-input">
               <option value="delta">增减（正数给予 / 负数扣除）</option>
               <option value="set">直接设为指定值</option>
             </select>
-          </label>
-          <label class="adv-field">
-            <span>支线点 dStory</span>
-            <input v-model.number="progressForm.dStory" class="adv-input" type="number" step="1" />
           </label>
           <label class="adv-field">
             <span>分数 score</span>

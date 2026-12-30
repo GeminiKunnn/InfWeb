@@ -244,6 +244,26 @@ function buildLiveSchema() {
     if (rel.startsWith('sample/')) continue;
     existingResources.push({ id: b.id, name: b.name, type: 'buff', relativePath: rel });
   }
+  for (const t of (s.skillTrees || [])) {
+    const rel = String(t._relativePath || '').replace(/\\/g, '/');
+    if (rel.startsWith('sample/')) continue;
+    existingResources.push({ id: t.id, name: t.name, type: 'skillTree', relativePath: rel });
+  }
+  const commonFeatures = [];
+  for (const cf of (s.commonFeatures || [])) {
+    const rel = String(cf._relativePath || '').replace(/\\/g, '/');
+    if (rel.startsWith('sample/')) continue;
+    existingResources.push({ id: cf.id, name: cf.name, type: 'commonFeature', relativePath: rel });
+    commonFeatures.push({
+      id: cf.id,
+      name: cf.name,
+      summary: cf.summary || '',
+      description: cf.description || '',
+      params: deepClone(cf.params || []),
+      ...(cf.trigger ? { trigger: deepClone(cf.trigger) } : {}),
+      ops: deepClone(cf.ops || []),
+    });
+  }
   const sampleTemplates = s.samples
     .map((sp) => ({
       id: sp.template.id,
@@ -269,9 +289,147 @@ function buildLiveSchema() {
       summary: t.summary || '',
       nodes: deepClone(t.nodes || []),
     })),
+    commonFeatures,
     existingResources,
     sampleTemplates,
   };
+}
+
+function computeMockCharacterBundle(data) {
+  const s = getMockState();
+  const byId = new Map((s.resources || []).map((r) => [r.id, r]));
+  const ownedList = Array.isArray(data?.ownedResources) ? data.ownedResources : [];
+  const equipmentList = Array.isArray(data?.equipment) ? data.equipment : [];
+
+  const features = [];
+  const grantedAttacks = [];
+  const grantedSpells = [];
+  const grantedEnergyPools = [];
+
+  for (const owned of ownedList) {
+    const def = byId.get(owned?.resourceId);
+    if (!def) continue;
+    const isConsumable = def.type === 'item' && def.itemKind === 'consumable';
+    const isEquipment = def.type === 'item' && def.itemKind === 'equipment';
+    if (isEquipment) {
+      const equipped = equipmentList.some(
+        (eq) => (owned.instanceId && eq.instanceId === owned.instanceId) || eq.resourceId === owned.resourceId,
+      );
+      if (!equipped) continue;
+    }
+    const maxLvl = Number.isInteger(owned.level) && owned.level > 0 ? owned.level : 1;
+    for (const lvlDef of def.levels || []) {
+      if (lvlDef.level > maxLvl) continue;
+      for (const feat of lvlDef.features || []) {
+        const desc = typeof feat.description === 'string' ? feat.description.trim() : '';
+        if (!isConsumable && def.type !== 'skill') {
+          features.push({
+            resourceId: def.id,
+            resourceName: def.name || def.id,
+            resourceType: def.type,
+            level: lvlDef.level,
+            levelName: lvlDef.name || '',
+            featureId: feat.id,
+            name: feat.name || feat.id,
+            description: desc,
+            trigger: feat.trigger ? { condition: feat.trigger.condition } : null,
+            opsSummary: [],
+            isEquipment,
+          });
+        }
+        for (const op of feat.ops || []) {
+          if (op.op === 'grantAttack') {
+            const nestedNotes = (op.features || []).map((nf) => {
+              const trig = nf.trigger?.condition ? ` · ${nf.trigger.condition}` : '';
+              return `【${nf.name || nf.id}${trig}】${nf.description || ''}`;
+            });
+            const note = [op.note, desc, ...nestedNotes].filter(Boolean).join('\n');
+            grantedAttacks.push({
+              id: `${def.id}.${feat.id}.${op.attackId}`,
+              name: op.name || op.attackId,
+              label: op.name || op.attackId,
+              source: 'granted',
+              resourceId: def.id,
+              resourceName: def.name || def.id,
+              attackType: op.attackType || 'custom',
+              attr: op.attr || 'strength',
+              skill: op.skill || 'weaponry',
+              dp: 6,
+              damageCap: typeof op.maxDamage === 'number' ? op.maxDamage : 6,
+              extraSuccess: 0,
+              rangeCells: op.rangeCells || 1,
+              ...(op.aoeRadius ? { aoeRadius: op.aoeRadius } : {}),
+              damageType: op.damageType || 'physical',
+              severity: op.severity || 'L',
+              actionCost: op.actionCost || 'standard',
+              targetScope: op.targetScope || 'enemy',
+              note,
+              features: deepClone(op.features || []),
+            });
+          } else if (op.op === 'grantSpell') {
+            const note = [op.note, desc].filter(Boolean).join('\n');
+            grantedSpells.push({
+              id: `${def.id}.${feat.id}.${op.spellId}`,
+              name: op.name || op.spellId,
+              source: 'granted',
+              resourceId: def.id,
+              resourceName: def.name || def.id,
+              spellType: op.spellType || '',
+              dp: 6 + (Number(op.potency) || 0),
+              damageCap: typeof op.maxDamage === 'number' ? op.maxDamage : 6,
+              extraSuccess: 0,
+              potency: Number(op.potency) || 0,
+              cost: Number(op.cost) || 0,
+              energyPoolId: op.energyPoolId || 'magic',
+              rangeCells: op.rangeCells || 1,
+              ...(op.aoeRadius ? { aoeRadius: op.aoeRadius } : {}),
+              damageType: op.damageType || 'energy',
+              severity: op.severity || 'L',
+              actionCost: op.actionCost || 'standard',
+              targetScope: op.targetScope || 'enemy',
+              note,
+              features: deepClone(op.features || []),
+            });
+          } else if (op.op === 'grantEnergyPool') {
+            grantedEnergyPools.push({
+              id: `${def.id}.${feat.id}.${op.energyPoolId}`,
+              name: op.energyPool?.name || op.energyPoolId,
+              source: 'granted',
+              resourceId: def.id,
+              resourceName: def.name || def.id,
+              attr1: op.energyPool?.attr1 || 'intelligence',
+              attr2: op.energyPool?.attr2 || '',
+              recovery: op.energyPool?.recovery || '',
+              total: 4,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  return {
+    computed: {
+      attacks: grantedAttacks,
+      spells: grantedSpells,
+      energyPools: grantedEnergyPools,
+    },
+    features,
+  };
+}
+
+function parsePriceSpec(rawPrice) {
+  const text = String(rawPrice || '').trim();
+  const out = { rank: null, branchCount: 0, score: 0 };
+  if (!text || text === '无' || text === '免费') return out;
+  const branchMatch = /([SDCBA])(?:级)?\s*(?:×|\*|x)?\s*(\d+)?/i.exec(text);
+  if (branchMatch) {
+    out.rank = branchMatch[1].toUpperCase();
+    out.branchCount = branchMatch[2] ? Math.max(1, Number(branchMatch[2])) : 1;
+  }
+  const scoreMatch = /(?:\+\s*|^)(\d{2,})/.exec(text);
+  if (scoreMatch) out.score = Number(scoreMatch[1]) || 0;
+  return out;
 }
 
 function stripPublicResource(r) {
@@ -349,6 +507,8 @@ function buildCombatantFromActor(actor, team = 'ally') {
     controllerUserId: actor.controllerUserId ?? null,
     x: null,
     y: null,
+    z: 0,
+    footprint: Array.isArray(actor.footprint) ? deepClone(actor.footprint) : [],
     initiative: 0,
     blockArmor: 0,
     actions: defaultActions(),
@@ -437,7 +597,115 @@ export const handlers = {
     const s = getMockState();
     const found = s.characters.find((c) => c.meta.characterId === characterId && c.userId === user.id);
     if (!found) throw err(404, 'NOT_FOUND', 'Character not found');
-    return { ...deepClone(found.meta), data: deepClone(found.data) };
+    const bundle = computeMockCharacterBundle(found.data);
+    return { ...deepClone(found.meta), data: deepClone(found.data), ...bundle };
+  },
+
+  putCharacter(user, characterId, body) {
+    const s = getMockState();
+    const found = s.characters.find((c) => c.meta.characterId === characterId && c.userId === user.id);
+    if (!found) throw err(404, 'NOT_FOUND', 'Character not found');
+    if (body?.revision != null && Number(body.revision) !== Number(found.meta.revision)) {
+      throw err(409, 'CONFLICT', 'Revision conflict', { expected: found.meta.revision, received: body.revision });
+    }
+    const nextData = deepClone(body?.data && typeof body.data === 'object' ? body.data : body || {});
+    found.data = nextData;
+    found.meta.revision = (Number(found.meta.revision) || 1) + 1;
+    found.meta.name = nextData?.concepts?.name || found.meta.name;
+    found.meta.updatedAt = nowIso();
+    persistMockState();
+    const bundle = computeMockCharacterBundle(found.data);
+    return { ...deepClone(found.meta), data: deepClone(found.data), ...bundle };
+  },
+
+  patchCharacter(user, characterId, body) {
+    const s = getMockState();
+    const found = s.characters.find((c) => c.meta.characterId === characterId && c.userId === user.id);
+    if (!found) throw err(404, 'NOT_FOUND', 'Character not found');
+    if (body?.revision != null && Number(body.revision) !== Number(found.meta.revision)) {
+      throw err(409, 'CONFLICT', 'Revision conflict', { expected: found.meta.revision, received: body.revision });
+    }
+    found.data = { ...found.data, ...deepClone(body?.patch || {}) };
+    found.meta.revision = (Number(found.meta.revision) || 1) + 1;
+    found.meta.name = found.data?.concepts?.name || found.meta.name;
+    found.meta.updatedAt = nowIso();
+    persistMockState();
+    const bundle = computeMockCharacterBundle(found.data);
+    return { ...deepClone(found.meta), data: deepClone(found.data), ...bundle };
+  },
+
+  purchaseResource(user, characterId, body) {
+    const s = getMockState();
+    const found = s.characters.find((c) => c.meta.characterId === characterId && c.userId === user.id);
+    if (!found) throw err(404, 'NOT_FOUND', 'Character not found');
+    if (body?.revision != null && Number(body.revision) !== Number(found.meta.revision)) {
+      throw err(409, 'CONFLICT', 'Revision conflict', { expected: found.meta.revision, received: body.revision });
+    }
+    const resourceId = String(body?.resourceId || '').trim();
+    const def = s.resources.find((r) => r.id === resourceId);
+    if (!def) throw err(404, 'NOT_FOUND', `Resource not found: ${resourceId}`);
+
+    const data = deepClone(found.data);
+    if (!Array.isArray(data.ownedResources)) data.ownedResources = [];
+    if (!Array.isArray(data.inventory)) data.inventory = [];
+    if (!data.progress || typeof data.progress !== 'object') {
+      data.progress = { dStory: 0, cStory: 0, bStory: 0, aStory: 0, sStory: 0, score: 0, xp: 0 };
+    }
+    const targetLevel = Math.max(1, Number(body?.level) || 1);
+    const lvlDef = (def.levels || []).find((l) => l.level === targetLevel) || (def.levels || [])[0];
+    const price = parsePriceSpec(lvlDef?.price || def.price || '');
+    const qty = Math.max(1, Number(body?.qty) || 1);
+    const totalScore = price.score * qty;
+    if ((Number(data.progress.score) || 0) < totalScore) {
+      throw err(400, 'INSUFFICIENT_FUNDS', `分数不足（需要 ${totalScore}）`);
+    }
+    if (price.rank) {
+      const rankKey = { D: 'dStory', C: 'cStory', B: 'bStory', A: 'aStory', S: 'sStory' }[price.rank];
+      const need = price.branchCount * qty;
+      const have = Number(data.progress[rankKey]) || 0;
+      if (have < need) {
+        if (!body?.allowDowngrade) {
+          throw err(409, 'DOWNGRADE_CONFIRM_REQUIRED', `${price.rank} 级支线不足，是否使用高阶支线向下兑换？`, {
+            downgradePlan: [{ from: price.rank, to: price.rank, need }],
+          });
+        }
+        data.progress[rankKey] = Math.max(0, have - need);
+      } else {
+        data.progress[rankKey] = have - need;
+      }
+    }
+    data.progress.score = Math.max(0, (Number(data.progress.score) || 0) - totalScore);
+
+    if (def.type === 'item' && def.itemKind === 'consumable') {
+      const inv = data.inventory.find((i) => i.id === def.id);
+      if (inv) inv.qty = (Number(inv.qty) || 0) + qty;
+      else data.inventory.push({ id: def.id, qty });
+    } else {
+      const existing = data.ownedResources.find((r) => r.resourceId === def.id);
+      if (existing) {
+        existing.level = Math.max(Number(existing.level) || 1, targetLevel);
+        existing.qty = (Number(existing.qty) || 1) + (def.type === 'item' ? qty : 0);
+      } else {
+        data.ownedResources.push({
+          resourceId: def.id,
+          level: targetLevel,
+          qty,
+          ...(def.type === 'item' ? { instanceId: newId() } : {}),
+        });
+      }
+    }
+
+    found.data = data;
+    found.meta.revision = (Number(found.meta.revision) || 1) + 1;
+    found.meta.updatedAt = nowIso();
+    persistMockState();
+    const bundle = computeMockCharacterBundle(found.data);
+    return {
+      ...deepClone(found.meta),
+      data: deepClone(found.data),
+      ...bundle,
+      purchase: { resourceId: def.id, name: def.name, level: targetLevel, qty },
+    };
   },
 
   deleteCharacter(user, characterId) {
@@ -500,12 +768,22 @@ export const handlers = {
       return { saved: true, id: def.id, type: def.type, filename, relativePath, version, definition: deepClone(def) };
     }
 
-    const filename = `${def.type}-${def.id}.md`;
-    const treeSubdir = def.type === 'skill' && typeof def.skillTree === 'string' && def.skillTree.trim()
-      ? `skill/${def.skillTree.trim()}`
-      : def.type;
+    const filename = def.type === 'skillTree'
+      ? `skilltree-${def.id}.md`
+      : `${def.type}-${def.id}.md`;
+    const treeSubdir = def.type === 'skillTree'
+      ? `skill/${def.id}`
+      : (def.type === 'skill' && typeof def.skillTree === 'string' && def.skillTree.trim()
+        ? `skill/${def.skillTree.trim()}`
+        : def.type);
     const relativePath = `${treeSubdir}/${filename}`;
-    const list = def.type === 'buff' ? s.buffs : s.resources;
+    let list = s.resources;
+    if (def.type === 'buff') list = s.buffs;
+    else if (def.type === 'skillTree') list = s.skillTrees;
+    else if (def.type === 'commonFeature') {
+      if (!Array.isArray(s.commonFeatures)) s.commonFeatures = [];
+      list = s.commonFeatures;
+    }
     const existingIdx = list.findIndex(
       (item) => item.id === def.id && !String(item._relativePath || '').startsWith('sample/'),
     );
@@ -566,6 +844,24 @@ export const handlers = {
       version: s.resourceVersion,
       skillTree: stripInternalPath(deepClone(found)),
       skills,
+    };
+  },
+
+  listCommonFeatures() {
+    const s = getMockState();
+    return {
+      version: s.resourceVersion,
+      commonFeatures: (s.commonFeatures || []).map(stripPublicResource),
+    };
+  },
+
+  getCommonFeature(id) {
+    const s = getMockState();
+    const found = (s.commonFeatures || []).find((cf) => cf.id === id);
+    if (!found) throw err(404, 'NOT_FOUND', 'CommonFeature not found');
+    return {
+      version: s.resourceVersion,
+      commonFeature: stripInternalPath(deepClone(found)),
     };
   },
 
@@ -733,6 +1029,8 @@ export const handlers = {
       kind,
       widthCells: kind === 'battle' ? Math.max(1, Number(body?.widthCells) || 12) : null,
       heightCells: kind === 'battle' ? Math.max(1, Number(body?.heightCells) || 8) : null,
+      gridScale: kind === 'battle' ? Math.max(1, Math.trunc(Number(body?.gridScale) || 1)) : 1,
+      elevation: kind === 'battle' && body?.elevation && typeof body.elevation === 'object' ? deepClone(body.elevation) : {},
       mimeType: body?.mimeType || 'image/png',
       createdAt: nowIso(),
       updatedAt: nowIso(),
@@ -753,6 +1051,11 @@ export const handlers = {
     if (map.kind === 'battle') {
       if (body?.widthCells != null) map.widthCells = Math.max(1, Number(body.widthCells) || map.widthCells);
       if (body?.heightCells != null) map.heightCells = Math.max(1, Number(body.heightCells) || map.heightCells);
+      if (body?.gridScale != null) map.gridScale = Math.max(1, Math.trunc(Number(body.gridScale) || 1));
+      if (body?.elevation && typeof body.elevation === 'object') map.elevation = deepClone(body.elevation);
+      for (const enc of [roomSnap.setupEncounter, roomSnap.activeEncounter]) {
+        if (enc?.map?.id === map.id) enc.map = deepClone(map);
+      }
     }
     map.updatedAt = nowIso();
     if (roomSnap.sceneMap?.id === map.id) roomSnap.sceneMap = deepClone(map);
@@ -789,6 +1092,7 @@ export const handlers = {
       attacks: Array.isArray(body?.attacks) && body.attacks.length ? deepClone(body.attacks) : [
         { id: 'claw', name: '爪击', dp: 7, extraSuccess: 1, damageCap: 5, rangeCells: 1, severity: 'L', actionCost: 'standard', targetScope: 'any' },
       ],
+      footprint: Array.isArray(body?.footprint) ? deepClone(body.footprint) : [],
       note: String(body?.note || ''),
       createdAt: nowIso(),
       updatedAt: nowIso(),
@@ -802,7 +1106,7 @@ export const handlers = {
     const { roomSnap, monster } = findMonsterAcrossRooms(monsterId);
     requireOwner(roomSnap, user.id);
     checkRevision(roomSnap, body?.revision);
-    for (const key of ['name', 'maxHealth', 'armor', 'movementCells', 'initiativeBonus', 'attacks', 'note']) {
+    for (const key of ['name', 'maxHealth', 'armor', 'movementCells', 'initiativeBonus', 'attacks', 'footprint', 'note']) {
       if (body?.[key] !== undefined) monster[key] = deepClone(body[key]);
     }
     monster.updatedAt = nowIso();
@@ -1197,6 +1501,7 @@ export const handlers = {
       armor: Number(tpl.armor) || 0,
       movementCells: Math.max(1, Number(tpl.movementCells) || 6),
       initiativeBonus: Number(tpl.initiativeBonus) || 0,
+      footprint: Array.isArray(tpl.footprint) ? deepClone(tpl.footprint) : [],
       health: normalizeHealth({ max: hpMax, intact: hpMax, b: 0, l: 0, a: 0, temp: 0 }, hpMax),
       willpower: { current: 3, max: 3 },
       energyPools: [],
@@ -1230,8 +1535,21 @@ export const handlers = {
     if (!comb) throw err(404, 'NOT_FOUND', 'Combatant not found');
     comb.x = Math.max(0, Math.trunc(Number(body?.x) || 0));
     comb.y = Math.max(0, Math.trunc(Number(body?.y) || 0));
+    if (body?.z != null && Number.isFinite(Number(body.z))) comb.z = Math.trunc(Number(body.z));
     bumpRoom(roomSnap);
     return snapshotForUser(roomSnap, user.id);
+  },
+
+  setCombatantElevation(user, encounterId, actorId, body) {
+    const { roomSnap, encounter } = findEncounter(encounterId);
+    requireMember(roomSnap, user.id);
+    checkRevision(roomSnap, body?.revision);
+    const comb = encounter.combatants.find((c) => c.actorId === actorId);
+    if (!comb) throw err(404, 'NOT_FOUND', 'Combatant not found');
+    const z = Math.trunc(Number(body?.z) || 0);
+    comb.z = z;
+    bumpRoom(roomSnap);
+    return snapshotForUser(roomSnap, user.id, { actorId, z });
   },
 
   startCombat(user, encounterId, body) {
@@ -1285,9 +1603,10 @@ export const handlers = {
     if (!comb) throw err(404, 'NOT_FOUND', 'Combatant not found');
     const nx = Math.max(0, Math.trunc(Number(body?.x) || 0));
     const ny = Math.max(0, Math.trunc(Number(body?.y) || 0));
+    const gridScale = Math.max(1, Number(encounter.map?.gridScale) || 1);
     const dist = Math.max(Math.abs(nx - (comb.x ?? 0)), Math.abs(ny - (comb.y ?? 0)));
     const actor = roomSnap.actors.find((a) => a.id === actorId);
-    const maxMove = Math.max(1, Number(actor?.movementCells) || 6);
+    const maxMove = Math.max(1, Number(actor?.movementCells) || 6) * gridScale;
     if (dist > maxMove) throw err(400, 'VALIDATION_ERROR', `Move exceeds movementCells (${maxMove})`);
     const consumed = consumeAction(comb.actions, 'move');
     if (!consumed.ok) throw err(400, 'VALIDATION_ERROR', 'No move action available');

@@ -2,7 +2,12 @@
 import { computed, reactive, ref } from 'vue';
 import { api } from '../js/backend-api.js';
 import { backend, mutateRoom, roomState } from '../js/room-store.js';
-import { buildMonsterPayload } from '../js/room-utils.js';
+import {
+  buildMonsterPayload,
+  FOOTPRINT_PRESETS,
+  footprintSummary,
+  normalizeFootprintCells,
+} from '../js/room-utils.js';
 
 const current = computed(() => roomState.current);
 const room = computed(() => current.value && current.value.room);
@@ -12,6 +17,8 @@ const isOwner = computed(() => !!(
 const monsters = computed(() => (
   isOwner.value && Array.isArray(current.value?.monsters) ? current.value.monsters : []
 ));
+
+const FOOTPRINT_GRID_SIZE = 6;
 
 function emptyAttack() {
   return {
@@ -35,6 +42,7 @@ function emptyForm() {
     armor: 0,
     initiativeBonus: 0,
     movementCells: 3,
+    footprint: [],
     attacks: [],
     note: '',
   };
@@ -44,6 +52,36 @@ const form = reactive(emptyForm());
 const visible = ref(false);
 const editingId = ref('');
 const localError = ref('');
+
+const footprintKeySet = computed(() => new Set(
+  (Array.isArray(form.footprint) ? form.footprint : []).map((c) => `${c.dx},${c.dy}`),
+));
+
+const footprintBoardCells = computed(() => {
+  const cells = [];
+  for (let dy = 0; dy < FOOTPRINT_GRID_SIZE; dy += 1) {
+    for (let dx = 0; dx < FOOTPRINT_GRID_SIZE; dx += 1) {
+      cells.push({ dx, dy, key: `${dx},${dy}`, active: footprintKeySet.value.has(`${dx},${dy}`) });
+    }
+  }
+  return cells;
+});
+
+function applyFootprintPreset(preset) {
+  form.footprint = preset.cells.map((c) => ({ ...c }));
+}
+
+function toggleFootprintCell(dx, dy) {
+  const list = Array.isArray(form.footprint) ? form.footprint.map((c) => ({ ...c })) : [];
+  const idx = list.findIndex((c) => c.dx === dx && c.dy === dy);
+  if (idx >= 0) list.splice(idx, 1);
+  else list.push({ dx, dy });
+  form.footprint = list;
+}
+
+function normalizeFormFootprint() {
+  form.footprint = normalizeFootprintCells(form.footprint);
+}
 
 function nextAttackId() {
   const used = new Set(form.attacks.map((attack) => attack.id));
@@ -82,6 +120,7 @@ function openEdit(monster) {
     armor: monster.armor,
     initiativeBonus: monster.initiativeBonus,
     movementCells: monster.movementCells,
+    footprint: Array.isArray(monster.footprint) ? monster.footprint.map((c) => ({ ...c })) : [],
     attacks: (monster.attacks || []).map((attack) => ({ ...attack })),
     note: monster.note || '',
   });
@@ -168,9 +207,59 @@ async function removeMonster(monster) {
             <input v-model.number="form.initiativeBonus" class="adv-input" type="number" step="1" />
           </label>
           <label class="adv-field">
-            <span>movementCells</span>
+            <span>movementCells（米）</span>
             <input v-model.number="form.movementCells" class="adv-input" type="number" min="1" step="1" />
           </label>
+        </div>
+
+        <!-- 体型 / 不规则占地形状编辑器 -->
+        <div class="adv-subpanel">
+          <div class="adv-subpanel-head">
+            <div>
+              <b>占地形状 footprint</b>
+              <span class="adv-hint" style="margin-left:8px;">
+                {{ footprintSummary(form.footprint) }}（0.5m 细格下 1 标准角色 = 2×2 格；支持点选任意不规则形状）
+              </span>
+            </div>
+            <button
+              v-if="form.footprint.length"
+              type="button"
+              class="adv-btn ghost small"
+              @click="normalizeFormFootprint"
+            >左上角对齐</button>
+          </div>
+
+          <div class="adv-footprint-editor">
+            <div class="adv-footprint-presets">
+              <button
+                v-for="preset in FOOTPRINT_PRESETS"
+                :key="preset.id"
+                type="button"
+                class="adv-cat-btn"
+                @click="applyFootprintPreset(preset)"
+              >
+                {{ preset.label }}
+              </button>
+            </div>
+            <div class="adv-footprint-grid-wrap">
+              <div
+                class="adv-footprint-grid"
+                :style="{ gridTemplateColumns: `repeat(${FOOTPRINT_GRID_SIZE}, 24px)` }"
+              >
+                <button
+                  v-for="cell in footprintBoardCells"
+                  :key="cell.key"
+                  type="button"
+                  class="adv-footprint-cell"
+                  :class="{ active: cell.active }"
+                  :style="cell.active && form.color ? { backgroundColor: form.color, borderColor: form.color } : {}"
+                  :title="`偏移 (${cell.dx}, ${cell.dy})`"
+                  @click="toggleFootprintCell(cell.dx, cell.dy)"
+                ></button>
+              </div>
+              <span class="adv-hint">点击小格绘制任意形状；全部清空 = 沿用标准角色默认占位。保存时自动向左上角对齐。</span>
+            </div>
+          </div>
         </div>
 
         <div class="adv-subpanel">
@@ -204,7 +293,7 @@ async function removeMonster(monster) {
                 <input v-model.number="attack.extraSuccess" class="adv-input" type="number" min="0" step="1" />
               </label>
               <label class="adv-field">
-                <span>rangeCells</span>
+                <span>rangeCells（米）</span>
                 <input v-model.number="attack.rangeCells" class="adv-input" type="number" min="1" step="1" />
               </label>
               <label class="adv-field">
@@ -259,13 +348,16 @@ async function removeMonster(monster) {
             <span class="adv-avatar" :style="{ background: monster.color || undefined }">{{ monster.icon || monster.name.slice(0, 1) }}</span>
             <div>
               <h3>{{ monster.name }}</h3>
-              <p class="adv-hint">防御 {{ monster.armor }} · 最大生命 {{ monster.maxHp }} · 先攻 +{{ monster.initiativeBonus }} · 移动 {{ monster.movementCells }} 格</p>
+              <p class="adv-hint">
+                防御 {{ monster.armor }} · 最大生命 {{ monster.maxHp }} · 先攻 +{{ monster.initiativeBonus }} · 移动 {{ monster.movementCells }} 米
+                · 体型：{{ footprintSummary(monster.footprint) }}
+              </p>
             </div>
           </div>
           <div v-if="monster.attacks && monster.attacks.length" class="adv-attack-list">
             <div v-for="attack in monster.attacks" :key="`${attack.kind}-${attack.id}`" class="adv-attack-row">
               <b>{{ attack.name }}</b>
-              <span class="adv-hint">{{ attack.id }} · dp {{ attack.dp }} · 上限 {{ attack.damageCap ?? '不截断' }} · 附加 {{ attack.extraSuccess }} · 射程 {{ attack.rangeCells }} 格 · {{ attack.damageType }} · {{ attack.severity }}</span>
+              <span class="adv-hint">{{ attack.id }} · dp {{ attack.dp }} · 上限 {{ attack.damageCap ?? '不截断' }} · 附加 {{ attack.extraSuccess }} · 射程 {{ attack.rangeCells }} 米 · {{ attack.damageType }} · {{ attack.severity }}</span>
             </div>
           </div>
           <p v-else class="adv-hint">没有配置攻击。</p>

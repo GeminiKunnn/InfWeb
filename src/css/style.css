@@ -2683,3 +2683,207 @@ textarea::placeholder {
   border: 1px dashed var(--line-strong);
   border-radius: var(--border-radius);
 }
+
+/* ===== 角色卡「特性」页：自动解析的资源特性区 ===== */
+.derived-features-box {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--border-radius);
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+.derived-features-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.derived-features-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.derived-features-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.derived-toggle-btn {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+.derived-features-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.derived-feature-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.derived-feature-group {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.derived-collapse-trigger {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.derived-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  font-size: 12px;
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+.derived-feature-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--overlay-soft);
+}
+.derived-feature-group.is-collapsed .derived-feature-group-head {
+  border-bottom: none;
+}
+.derived-feature-group-head:hover {
+  background: var(--row-hover);
+}
+.derived-feature-resource {
+  font-size: 14px;
+  color: var(--ink);
+}
+.derived-feature-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+.derived-feature-list {
+  display: flex;
+  flex-direction: column;
+}
+.derived-feature-list.hidden,
+.derived-feature-body.hidden {
+  display: none;
+}
+.derived-feature-row {
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.derived-feature-row.is-collapsed {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+.derived-feature-row + .derived-feature-row {
+  border-top: 1px solid var(--line);
+}
+.derived-feature-name-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 0;
+  border-radius: 6px;
+}
+.derived-feature-name-line:hover .derived-feature-name {
+  color: var(--accent-bright);
+}
+.derived-feature-body {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.derived-feature-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.derived-feature-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--ink-soft);
+}
+.derived-feature-badge.type {
+  background: var(--accent-weak);
+  border-color: var(--accent);
+  color: var(--accent-bright);
+}
+.derived-feature-badge.level {
+  color: var(--muted);
+}
+.derived-feature-badge.trigger {
+  color: var(--warning);
+  border-color: rgba(226, 168, 79, 0.45);
+}
+.derived-feature-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+}
+.derived-feature-empty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.derived-feature-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.derived-feature-op-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--accent-bright);
+}
+.derived-manual-heading {
+  margin-top: 8px;
+}
+.derived-readonly-table td {
+  vertical-align: top;
+  padding: 8px 10px;
+}
+.derived-cell-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.derived-cell-note {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+  min-width: 200px;
+}

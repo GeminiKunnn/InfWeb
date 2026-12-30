@@ -118,6 +118,10 @@ describe('冒险房间纯逻辑', () => {
     });
     expect(normalized).toEqual({
       dStory: 2,
+      cStory: 0,
+      bStory: 0,
+      aStory: 0,
+      sStory: 0,
       score: 3,
       xp: 4,
       items: [{ itemId: 'a', qty: 2 }, { itemId: 'b', qty: 4 }],
@@ -132,7 +136,7 @@ describe('冒险房间纯逻辑', () => {
     ];
     expect(rewardMatchesStaged(valid, staged)).toBe(true);
     expect(sumRewardAllocations(valid)).toEqual({
-      dStory: 2, score: 10, xp: 5, items: [{ itemId: 'potion', qty: 2 }],
+      dStory: 2, cStory: 0, bStory: 0, aStory: 0, sStory: 0, score: 10, xp: 5, items: [{ itemId: 'potion', qty: 2 }],
     });
     expect(rewardMatchesStaged([
       { actorId: 'a', dStory: 2, score: 10, xp: 5, items: [{ itemId: 'potion', qty: 1 }] },

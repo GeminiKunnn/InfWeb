@@ -21,5 +21,12 @@ export function setCharacter(c) {
 /** 应用级导航状态：screen=界面层（landing 主页面 / app 应用界面）；page=应用内页面。 */
 export const appState = { screen: 'landing', page: 'changelog', activeChar: null };
 
-/** 角色卡内部「表单（sheet）切换」：当前激活的子面板。 */
-export const sheetState = { active: 'main' };
+/** 角色卡内部「表单（sheet）切换」：当前激活的子面板与后端自动解析出的派生展示项。 */
+export const sheetState = {
+  active: 'main',
+  derivedFeatures: [],
+  computedAttacks: [],
+  computedSpells: [],
+  computedEnergyPools: [],
+  collapsedDerivedKeys: new Set(),
+};

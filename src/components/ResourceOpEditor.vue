@@ -5,6 +5,9 @@ import {
   buildAddBonusTarget,
   createEmptyFeature,
   createEmptyOp,
+  groupTriggersByCategory,
+  normalizeConditionTriggers,
+  normalizeTriggerCategories,
   normalizeTriggerList,
 } from '../js/resource-author.js';
 
@@ -31,6 +34,12 @@ const currentOpMeta = computed(() => (
 ));
 
 const triggerOptions = computed(() => normalizeTriggerList(props.schema));
+const eventTriggerOptions = computed(() => triggerOptions.value.filter((tr) => tr.category !== 'condition'));
+const triggerGroups = computed(() => groupTriggersByCategory(
+  eventTriggerOptions.value,
+  normalizeTriggerCategories(props.schema),
+));
+const conditionTriggerOptions = computed(() => normalizeConditionTriggers(props.schema));
 
 function triggerDescription(conditionId) {
   const found = triggerOptions.value.find((item) => item.id === conditionId);
@@ -61,6 +70,9 @@ const helperSlotOptions = computed(() => {
   }
   if (targetHelper.group === 'attackExtra' || targetHelper.group === 'spellExtra') {
     return slots.extra6 || ['extraInner', 'extraPractice', 'extraGear', 'extraPerfect', 'extraMorale', 'extraOther'];
+  }
+  if (targetHelper.group === 'defenseArmor') {
+    return ['armor', 'innate', 'base', 'block', 'insight', 'other'];
   }
   return slots.bonus7 || ['feat', 'inner', 'practice', 'gear', 'perfect', 'morale', 'other'];
 });
@@ -178,6 +190,7 @@ function removeNestedOp(feature, idx) {
               <option value="spellBonus">法术 n 侧 (spell.bonuses)</option>
               <option value="spellExtra">法术 m 侧 (extraSuccess)</option>
               <option value="energyPool">能量池加值 (energyPool)</option>
+              <option value="defenseArmor">护甲加值 (defense.armor)</option>
             </select>
           </label>
 
@@ -309,6 +322,10 @@ function removeNestedOp(feature, idx) {
           <input v-model.number="op.rangeCells" class="adv-input" type="number" min="1" step="1" />
         </label>
         <label class="adv-field">
+          <span>范围半径 aoeRadius（0=单体）</span>
+          <input v-model.number="op.aoeRadius" class="adv-input" type="number" min="0" step="1" placeholder="0 表示单体目标" />
+        </label>
+        <label class="adv-field">
           <span>伤害类型 damageType</span>
           <input v-model="op.damageType" class="adv-input" type="text" list="editor-damage-types" placeholder="physical" />
           <datalist id="editor-damage-types">
@@ -412,9 +429,11 @@ function removeNestedOp(feature, idx) {
                     class="adv-input"
                     :disabled="!nf.hasTrigger"
                   >
-                    <option v-for="tr in triggerOptions" :key="tr.id" :value="tr.id">
-                      {{ tr.label }}
-                    </option>
+                    <optgroup v-for="grp in triggerGroups" :key="grp.id" :label="grp.label">
+                      <option v-for="tr in grp.items" :key="tr.id" :value="tr.id">
+                        {{ tr.label }}
+                      </option>
+                    </optgroup>
                   </select>
                 </div>
                 <small v-if="nf.hasTrigger && triggerDescription(nf.triggerCondition)" class="adv-hint">
@@ -422,6 +441,15 @@ function removeNestedOp(feature, idx) {
                 </small>
               </label>
             </div>
+            <label class="adv-field">
+              <span>特性效果描述 description（可选）</span>
+              <textarea
+                v-model="nf.description"
+                class="adv-input"
+                rows="2"
+                placeholder="填写该内嵌特性的规则/效果文本描述"
+              ></textarea>
+            </label>
             <ResourceOpEditor
               v-for="(nop, nopIdx) in nf.ops"
               :key="nop._key"
@@ -474,6 +502,10 @@ function removeNestedOp(feature, idx) {
         <label class="adv-field">
           <span>射程 rangeCells</span>
           <input v-model.number="op.rangeCells" class="adv-input" type="number" min="1" step="1" />
+        </label>
+        <label class="adv-field">
+          <span>范围半径 aoeRadius（0=单体）</span>
+          <input v-model.number="op.aoeRadius" class="adv-input" type="number" min="0" step="1" placeholder="0 表示单体目标" />
         </label>
       </div>
 
@@ -571,9 +603,11 @@ function removeNestedOp(feature, idx) {
                     class="adv-input"
                     :disabled="!nf.hasTrigger"
                   >
-                    <option v-for="tr in triggerOptions" :key="tr.id" :value="tr.id">
-                      {{ tr.label }}
-                    </option>
+                    <optgroup v-for="grp in triggerGroups" :key="grp.id" :label="grp.label">
+                      <option v-for="tr in grp.items" :key="tr.id" :value="tr.id">
+                        {{ tr.label }}
+                      </option>
+                    </optgroup>
                   </select>
                 </div>
                 <small v-if="nf.hasTrigger && triggerDescription(nf.triggerCondition)" class="adv-hint">
@@ -581,6 +615,15 @@ function removeNestedOp(feature, idx) {
                 </small>
               </label>
             </div>
+            <label class="adv-field">
+              <span>特性效果描述 description（可选）</span>
+              <textarea
+                v-model="nf.description"
+                class="adv-input"
+                rows="2"
+                placeholder="填写该内嵌特性的规则/效果文本描述"
+              ></textarea>
+            </label>
             <ResourceOpEditor
               v-for="(nop, nopIdx) in nf.ops"
               :key="nop._key"
@@ -740,6 +783,70 @@ function removeNestedOp(feature, idx) {
             <option v-for="s in schema.damageSeverities" :key="s" :value="s">{{ s }}</option>
           </select>
         </label>
+      </div>
+    </template>
+
+    <!-- 10. checkTrigger（调用状态条件型 Trigger） -->
+    <template v-else-if="op.op === 'checkTrigger'">
+      <div class="adv-form-grid three">
+        <label class="adv-field">
+          <span>调用的条件 Trigger *</span>
+          <select v-model="op.trigger" class="adv-input">
+            <option v-for="ctr in conditionTriggerOptions" :key="ctr.id" :value="ctr.id">
+              {{ ctr.label }}
+            </option>
+          </select>
+        </label>
+        <label class="adv-field">
+          <span>校验目标 target</span>
+          <select v-model="op.opTarget" class="adv-input">
+            <option v-for="t in schema.opTargets" :key="t" :value="t">{{ t }}</option>
+          </select>
+        </label>
+        <label class="adv-field adv-field-end">
+          <label class="adv-editor-check">
+            <input v-model="op.negate" type="checkbox" />
+            <span>取反 negate（不满足该条件时通过）</span>
+          </label>
+        </label>
+      </div>
+
+      <div
+        v-if="op.trigger === 'isEnergyPoolEmpty' || op.trigger === 'isEnergyPoolFull'"
+        class="adv-form-grid two"
+      >
+        <label class="adv-field">
+          <span>能量池 ID energyPoolId *</span>
+          <input v-model="op.energyPoolId" class="adv-input" type="text" placeholder="magic / mana" />
+        </label>
+        <div class="adv-field adv-field-end">
+          <span class="adv-hint">{{ triggerDescription(op.trigger) }}</span>
+        </div>
+      </div>
+
+      <div v-else-if="op.trigger === 'isHealthBelow'" class="adv-form-grid two">
+        <label class="adv-field">
+          <span>完好生命阈值 percent (0~100%) *</span>
+          <input v-model.number="op.percent" class="adv-input" type="number" min="0" max="100" step="1" />
+        </label>
+        <div class="adv-field adv-field-end">
+          <span class="adv-hint">{{ triggerDescription(op.trigger) }}</span>
+        </div>
+      </div>
+
+      <div v-else-if="op.trigger === 'hasBuff'" class="adv-form-grid two">
+        <label class="adv-field">
+          <span>状态 ID buffId *</span>
+          <input v-model="op.buffId" class="adv-input" type="text" list="editor-buffs" placeholder="burning" />
+        </label>
+        <label class="adv-field">
+          <span>最少层数 minStacks</span>
+          <input v-model.number="op.minStacks" class="adv-input" type="number" min="1" step="1" />
+        </label>
+      </div>
+
+      <div v-else class="adv-hint" style="margin-top:4px;">
+        {{ triggerDescription(op.trigger) }}
       </div>
     </template>
   </div>

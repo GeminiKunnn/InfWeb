@@ -41,8 +41,13 @@ export async function mockApiTransport(rawPath, options = {}) {
   // Characters
   if (method === 'GET' && pathname === '/api/characters') return handlers.listCharacters(user);
   if (method === 'POST' && pathname === '/api/characters') return handlers.createCharacter(user, body);
+  if (method === 'POST' && (m = /^\/api\/characters\/([^/]+)\/purchase$/.exec(pathname))) {
+    return handlers.purchaseResource(user, dec(m[1]), body);
+  }
   if ((m = /^\/api\/characters\/([^/]+)$/.exec(pathname))) {
     if (method === 'GET') return handlers.getCharacter(user, dec(m[1]));
+    if (method === 'PUT') return handlers.putCharacter(user, dec(m[1]), body);
+    if (method === 'PATCH') return handlers.patchCharacter(user, dec(m[1]), body);
     if (method === 'DELETE') return handlers.deleteCharacter(user, dec(m[1]));
   }
 
@@ -62,6 +67,10 @@ export async function mockApiTransport(rawPath, options = {}) {
   if (method === 'GET' && pathname === '/api/resources/buffs') return handlers.listBuffs();
   if (method === 'GET' && (m = /^\/api\/resources\/buffs\/([^/]+)$/.exec(pathname))) {
     return handlers.getBuff(dec(m[1]));
+  }
+  if (method === 'GET' && pathname === '/api/resources/common-features') return handlers.listCommonFeatures();
+  if (method === 'GET' && (m = /^\/api\/resources\/common-features\/([^/]+)$/.exec(pathname))) {
+    return handlers.getCommonFeature(dec(m[1]));
   }
   if (method === 'GET' && pathname === '/api/resources') return handlers.listResources();
   if (method === 'GET' && (m = /^\/api\/resources\/([^/]+)$/.exec(pathname))) {
@@ -116,6 +125,9 @@ export async function mockApiTransport(rawPath, options = {}) {
   }
   if (method === 'PUT' && (m = /^\/api\/encounters\/([^/]+)\/combatants\/([^/]+)\/position$/.exec(pathname))) {
     return handlers.placeCombatant(user, dec(m[1]), dec(m[2]), body);
+  }
+  if (method === 'PATCH' && (m = /^\/api\/encounters\/([^/]+)\/combatants\/([^/]+)\/elevation$/.exec(pathname))) {
+    return handlers.setCombatantElevation(user, dec(m[1]), dec(m[2]), body);
   }
   if (method === 'POST' && (m = /^\/api\/encounters\/([^/]+)\/combatants\/([^/]+)\/move$/.exec(pathname))) {
     return handlers.moveCombatant(user, dec(m[1]), dec(m[2]), body);

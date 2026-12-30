@@ -870,8 +870,10 @@ select.adv-input.small-input { width: auto; min-width: 120px; }
 }
 .adv-health-bar.thin { height: 5px; }
 .adv-health-seg { display: block; height: 100%; min-width: 2px; transition: width 0.2s; }
+.adv-pool-item { display: flex; flex-direction: column; gap: 4px; }
 .adv-pool-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ink-soft); }
 .adv-pool-row b { color: var(--accent-bright); }
+.adv-pool-seg { background: linear-gradient(90deg, #38bdf8, var(--accent)); }
 .adv-effects { border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .adv-effect-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .adv-effect-chip {
@@ -1446,6 +1448,31 @@ select.adv-input.small-input { width: auto; min-width: 120px; }
   border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
 }
+.adv-turn-order-docked {
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.adv-collapse-toggle {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  flex: 1 1 auto;
+}
+.adv-collapse-toggle:hover {
+  opacity: 0.9;
+}
 .adv-turn-order-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .adv-turn-order-head h2 { font-size: 14px; margin: 0; }
 .adv-turn-order-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -1960,6 +1987,129 @@ select.adv-input.small-input { width: auto; min-width: 120px; }
   width: min(480px, 100%);
 }
 
+.adv-editor-modal-lg {
+  width: min(940px, 96vw);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.adv-catalog-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 12px 0 10px;
+}
+
+.adv-catalog-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.adv-catalog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1;
+  justify-content: flex-end;
+  min-width: 240px;
+}
+
+.adv-catalog-search {
+  max-width: 280px;
+}
+
+.adv-catalog-select {
+  width: auto;
+  min-width: 150px;
+}
+
+.adv-catalog-table-wrap {
+  flex: 1;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+
+.adv-catalog-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.adv-catalog-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  text-align: left;
+  padding: 9px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.adv-catalog-table tbody td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  color: var(--ink);
+}
+
+.adv-catalog-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.adv-catalog-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.adv-catalog-desc {
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.adv-catalog-desc strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.adv-catalog-empty {
+  text-align: center;
+  padding: 24px 10px !important;
+  color: var(--muted);
+}
+
+.adv-catalog-copy-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--accent-bright);
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+}
+
+.adv-catalog-copy-id:hover {
+  border-color: var(--accent);
+  background: var(--accent-weak);
+}
+
+.adv-catalog-copied {
+  font-size: 11px;
+  color: #4ade80;
+}
+
 .adv-editor-modal h3 {
   margin: 0 0 4px;
   font-size: 17px;
@@ -2066,4 +2216,203 @@ select.adv-input.small-input { width: auto; min-width: 120px; }
 .adv-editor-feature-card.is-collapsed,
 .adv-editor-nested-feature.is-collapsed {
   gap: 0;
+}
+
+/* 地图格子海拔画板（地图管理页） */
+.adv-elev-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.adv-elev-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.adv-elev-custom input {
+  width: 72px;
+  padding: 4px 8px;
+}
+
+.adv-elev-board-wrap {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+
+.adv-elev-board {
+  position: relative;
+  display: grid;
+  border: 1px solid var(--line);
+  user-select: none;
+  background: #0d1322;
+}
+
+.adv-elev-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.adv-elev-cell {
+  position: relative;
+  z-index: 1;
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  cursor: crosshair;
+}
+
+.adv-elev-cell:hover {
+  outline: 1px solid #ffd166;
+  outline-offset: -1px;
+}
+
+/* 怪物不规则占地形状编辑器 */
+.adv-footprint-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.adv-footprint-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.adv-footprint-grid-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.adv-footprint-grid {
+  display: grid;
+  gap: 3px;
+  padding: 6px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+
+.adv-footprint-cell {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.adv-footprint-cell:hover {
+  border-color: var(--accent);
+}
+
+.adv-footprint-cell.active {
+  background: var(--accent);
+  border-color: var(--accent-bright);
+}
+
+/* 战斗棋盘：海拔只读标注、多格占位色块、单位高度角标与高度调节 */
+.adv-map-elev-cell {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 1px 2px;
+  box-sizing: border-box;
+}
+
+.adv-map-elev-cell span {
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.adv-unit-cell {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  border: 1px solid var(--token-color, #6f8dff);
+  background: color-mix(in srgb, var(--token-color, #6f8dff) 28%, transparent);
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.adv-unit-cell.current {
+  border-color: #ffd166;
+  box-shadow: inset 0 0 0 1px rgba(255, 209, 102, 0.65);
+}
+
+.adv-unit-cell.targeted {
+  border-color: #ff6b6b;
+  background: rgba(255, 107, 107, 0.34);
+}
+
+.adv-unit-cell.dead {
+  opacity: 0.4;
+  filter: grayscale(0.8);
+}
+
+.adv-drop-cell.invalid {
+  border-color: #ef4444 !important;
+  background: rgba(239, 68, 68, 0.32) !important;
+}
+
+.adv-token-height {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  padding: 1px 4px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.2;
+  background: #0f172a;
+  color: #fde047;
+  border: 1px solid #facc15;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.adv-height-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  font-size: 12px;
 }

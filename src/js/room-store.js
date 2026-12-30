@@ -5,7 +5,7 @@
  */
 
 import { reactive } from 'vue';
-import { api, getApiBase, getAuthToken, onUnauthorized, setApiBase, setAuthToken } from './backend-api.js';
+import { api, getApiBase, getApiTransport, getAuthToken, onUnauthorized, setApiBase, setAuthToken } from './backend-api.js';
 import { friendlyError, isRevisionConflict } from './room-utils.js';
 
 const SESSION_KEY = 'infweb.backend.session';
@@ -133,6 +133,7 @@ export const roomState = reactive({
   lastResult: null,
   lastResultLabel: '',
   activity: [],
+  sseConnected: false,
 });
 
 export const characterState = reactive({
@@ -503,5 +504,78 @@ export async function createQuickCharacter(name) {
   } catch (e) {
     characterState.error = friendlyError(e);
     return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// SSE 实时推送订阅（EventSource）：收到 room_updated 且 revision 更新时自动拉取最新快照
+
+let activeEventSource = null;
+let sseRoomId = '';
+let sseRefreshTimer = null;
+
+export function disconnectRoomEvents() {
+  if (sseRefreshTimer !== null) {
+    clearTimeout(sseRefreshTimer);
+    sseRefreshTimer = null;
+  }
+  if (activeEventSource) {
+    try {
+      activeEventSource.close();
+    } catch {
+      /* ignore */
+    }
+    activeEventSource = null;
+  }
+  sseRoomId = '';
+  roomState.sseConnected = false;
+}
+
+export function connectRoomEvents(roomId) {
+  if (typeof EventSource === 'undefined' || getApiTransport()) return;
+  const targetId = String(roomId || '').trim();
+  const token = getAuthToken();
+  if (!targetId || !token || isLocalBypassToken(token)) {
+    disconnectRoomEvents();
+    return;
+  }
+  if (activeEventSource && sseRoomId === targetId) return;
+  disconnectRoomEvents();
+
+  const url = `${getApiBase()}/api/rooms/${encodeURIComponent(targetId)}/events?token=${encodeURIComponent(token)}`;
+  sseRoomId = targetId;
+  try {
+    const es = new EventSource(url);
+    activeEventSource = es;
+
+    es.addEventListener('connected', () => {
+      if (activeEventSource === es) roomState.sseConnected = true;
+    });
+
+    es.addEventListener('room_updated', (evt) => {
+      if (activeEventSource !== es) return;
+      let data = null;
+      try {
+        data = evt.data ? JSON.parse(evt.data) : null;
+      } catch {
+        data = null;
+      }
+      const currentRev = roomState.current?.room?.revision ?? 0;
+      if (data && typeof data.revision === 'number' && data.revision <= currentRev) return;
+      if (roomState.busy || roomState.currentLoading) return;
+      if (sseRefreshTimer !== null) clearTimeout(sseRefreshTimer);
+      sseRefreshTimer = setTimeout(() => {
+        sseRefreshTimer = null;
+        if (roomState.current?.room?.id === targetId && !roomState.busy && !roomState.currentLoading) {
+          refreshRoom(targetId, { silent: true });
+        }
+      }, 120);
+    });
+
+    es.onerror = () => {
+      if (activeEventSource === es) roomState.sseConnected = false;
+    };
+  } catch {
+    roomState.sseConnected = false;
   }
 }

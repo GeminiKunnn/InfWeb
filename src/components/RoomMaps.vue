@@ -3,7 +3,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { api } from '../js/backend-api.js';
 import { backend, mutateRoom, roomState } from '../js/room-store.js';
 import { ensureMapImage, mapImages } from '../js/map-images.js';
-import { toInteger } from '../js/room-utils.js';
+import { elevationFillColor, toInteger } from '../js/room-utils.js';
 
 const current = computed(() => roomState.current);
 const room = computed(() => current.value && current.value.room);
@@ -19,8 +19,9 @@ const fileInputKey = ref(0);
 const upload = reactive({
   name: '',
   kind: 'scene',
-  widthCells: 16,
-  heightCells: 16,
+  widthCells: 24,
+  heightCells: 24,
+  gridScale: 2,
   fileName: '',
   mimeType: '',
   imageBase64: '',
@@ -28,12 +29,46 @@ const upload = reactive({
 });
 
 const editingId = ref('');
-const editForm = reactive({ name: '', widthCells: 1, heightCells: 1 });
+const editForm = reactive({ name: '', widthCells: 24, heightCells: 24, gridScale: 2 });
+
+// 地图格子海拔画板状态（仅在地图管理页编辑）
+const elevModalMapId = ref('');
+const elevDraft = ref({});
+const elevBrush = ref(1);
+const elevPainting = ref(false);
+const ELEV_PRESETS = [-3, -2, -1, 0, 1, 2, 3, 4];
+
+const elevModalMap = computed(() => (
+  maps.value.find((m) => m.id === elevModalMapId.value) || null
+));
+const elevCellsList = computed(() => {
+  const map = elevModalMap.value;
+  if (!map || map.kind !== 'battle') return [];
+  const cells = [];
+  for (let y = 0; y < map.heightCells; y += 1) {
+    for (let x = 0; x < map.widthCells; x += 1) {
+      const key = `${x},${y}`;
+      const val = toInteger(elevDraft.value[key], 0);
+      cells.push({ key, x, y, val });
+    }
+  }
+  return cells;
+});
+const elevNonZeroCount = computed(() => Object.keys(elevDraft.value || {}).length);
 
 watch([() => maps.value.map((map) => map.id).join(','), isOwner], () => {
   if (!isOwner.value) return;
   for (const map of maps.value) ensureMapImage(map.id);
 }, { immediate: true });
+
+function gridScaleLabel(scale) {
+  return scale === 2 ? '0.5 米细格（1 角色 = 2×2 格）' : '1 米标准格（1 角色 = 1×1 格）';
+}
+
+function elevationCount(map) {
+  if (!map || !map.elevation || typeof map.elevation !== 'object') return 0;
+  return Object.keys(map.elevation).length;
+}
 
 function fileSelected(event) {
   localError.value = '';
@@ -68,8 +103,9 @@ function fileSelected(event) {
 function resetUpload() {
   upload.name = '';
   upload.kind = 'scene';
-  upload.widthCells = 16;
-  upload.heightCells = 16;
+  upload.widthCells = 24;
+  upload.heightCells = 24;
+  upload.gridScale = 2;
   upload.fileName = '';
   upload.mimeType = '';
   upload.imageBase64 = '';
@@ -103,6 +139,7 @@ async function submitUpload() {
   if (upload.kind === 'battle') {
     payload.widthCells = toInteger(upload.widthCells, 1);
     payload.heightCells = toInteger(upload.heightCells, 1);
+    payload.gridScale = toInteger(upload.gridScale, 2) === 2 ? 2 : 1;
   }
   const response = await mutateRoom('上传地图', ({ revision, roomId }) => (
     api.rooms.uploadMap(roomId, { revision, ...payload })
@@ -115,6 +152,7 @@ function startEdit(map) {
   editForm.name = map.name;
   editForm.widthCells = map.widthCells || 1;
   editForm.heightCells = map.heightCells || 1;
+  editForm.gridScale = map.gridScale === 2 ? 2 : 1;
 }
 
 function cancelEdit() {
@@ -132,20 +170,74 @@ async function saveEdit(map) {
   if (map.kind === 'battle') {
     const w = toInteger(editForm.widthCells, 0);
     const h = toInteger(editForm.heightCells, 0);
+    const scale = toInteger(editForm.gridScale, 1) === 2 ? 2 : 1;
     if (w < 1 || h < 1) {
       localError.value = '战斗地图的宽、高必须是正整数格。';
       return;
     }
-    // 只有宽高真正变化时才提交，避免未改尺寸但地图已被遭遇引用时被后端判定冲突。
     if (w !== map.widthCells || h !== map.heightCells) {
       payload.widthCells = w;
       payload.heightCells = h;
+    }
+    if (scale !== (map.gridScale === 2 ? 2 : 1)) {
+      payload.gridScale = scale;
     }
   }
   const response = await mutateRoom('更新地图', ({ revision }) => (
     api.rooms.updateMap(map.id, { revision, ...payload })
   ), { successMessage: '地图信息已更新。' });
   if (response) cancelEdit();
+}
+
+function openElevationEditor(map) {
+  if (!map || map.kind !== 'battle') return;
+  localError.value = '';
+  ensureMapImage(map.id);
+  elevModalMapId.value = map.id;
+  elevDraft.value = { ...(map.elevation || {}) };
+  elevBrush.value = 1;
+  elevPainting.value = false;
+}
+
+function closeElevationEditor() {
+  elevModalMapId.value = '';
+  elevPainting.value = false;
+}
+
+function paintElevationCell(key) {
+  const val = Math.max(-99, Math.min(99, toInteger(elevBrush.value, 0)));
+  const next = { ...elevDraft.value };
+  if (val === 0) delete next[key];
+  else next[key] = val;
+  elevDraft.value = next;
+}
+
+function onElevationMouseDown(key) {
+  elevPainting.value = true;
+  paintElevationCell(key);
+}
+
+function onElevationMouseEnter(key) {
+  if (!elevPainting.value) return;
+  paintElevationCell(key);
+}
+
+function stopElevationPainting() {
+  elevPainting.value = false;
+}
+
+function clearAllElevation() {
+  elevDraft.value = {};
+}
+
+async function saveElevation() {
+  const map = elevModalMap.value;
+  if (!map || !isOwner.value) return;
+  localError.value = '';
+  const response = await mutateRoom('保存地图海拔', ({ revision }) => (
+    api.rooms.updateMap(map.id, { revision, elevation: elevDraft.value })
+  ), { successMessage: `地图「${map.name}」海拔已保存（共 ${elevNonZeroCount.value} 格）。` });
+  if (response) closeElevationEditor();
 }
 
 async function selectScene(mapId) {
@@ -172,7 +264,7 @@ async function removeMap(map) {
       <div class="adv-panel-head">
         <div>
           <h2>上传地图</h2>
-          <p class="adv-hint">图片以 JSON base64 发送；支持 PNG / JPEG / WebP，原图 ≤ 5 MiB。scene 用于探索，battle 带格数供战斗定位。</p>
+          <p class="adv-hint">图片以 JSON base64 发送；支持 PNG / JPEG / WebP，原图 ≤ 5 MiB。战斗地图推荐使用 0.5 米细格（1 格 = 1/4 角色，便于精确定位与多格怪物）。</p>
         </div>
         <span v-if="!isOwner" class="adv-badge">仅房主可操作</span>
       </div>
@@ -203,13 +295,20 @@ async function removeMap(map) {
             />
           </label>
         </div>
-        <div v-if="upload.kind === 'battle'" class="adv-form-grid two">
+        <div v-if="upload.kind === 'battle'" class="adv-form-grid three">
           <label class="adv-field">
-            <span>宽（格）*</span>
+            <span>网格精度（格/米）</span>
+            <select v-model.number="upload.gridScale" class="adv-input" :disabled="!isOwner">
+              <option :value="2">0.5 米细格（推荐 · 1 角色 = 2×2 格）</option>
+              <option :value="1">1 米标准格（传统 · 1 角色 = 1×1 格）</option>
+            </select>
+          </label>
+          <label class="adv-field">
+            <span>宽（{{ upload.gridScale === 2 ? '细格，2 格=1 米' : '格' }}）*</span>
             <input v-model="upload.widthCells" class="adv-input" type="number" min="1" step="1" :disabled="!isOwner" />
           </label>
           <label class="adv-field">
-            <span>高（格）*</span>
+            <span>高（{{ upload.gridScale === 2 ? '细格，2 格=1 米' : '格' }}）*</span>
             <input v-model="upload.heightCells" class="adv-input" type="number" min="1" step="1" :disabled="!isOwner" />
           </label>
         </div>
@@ -218,7 +317,9 @@ async function removeMap(map) {
           <div>
             <b>{{ upload.fileName }}</b>
             <span>{{ upload.mimeType }}</span>
-            <span v-if="upload.kind === 'battle'">{{ upload.widthCells }} × {{ upload.heightCells }} 格</span>
+            <span v-if="upload.kind === 'battle'">
+              {{ upload.widthCells }} × {{ upload.heightCells }} 格 · {{ gridScaleLabel(upload.gridScale) }}
+            </span>
           </div>
         </div>
         <div class="adv-actions">
@@ -269,7 +370,14 @@ async function removeMap(map) {
                 <span>名称</span>
                 <input v-model="editForm.name" class="adv-input" type="text" />
               </label>
-              <div v-if="map.kind === 'battle'" class="adv-form-grid two">
+              <div v-if="map.kind === 'battle'" class="adv-form-grid three">
+                <label class="adv-field">
+                  <span>网格精度</span>
+                  <select v-model.number="editForm.gridScale" class="adv-input">
+                    <option :value="2">0.5 米细格</option>
+                    <option :value="1">1 米标准格</option>
+                  </select>
+                </label>
                 <label class="adv-field">
                   <span>宽（格）</span>
                   <input v-model="editForm.widthCells" class="adv-input" type="number" min="1" step="1" />
@@ -288,7 +396,10 @@ async function removeMap(map) {
               <h3>{{ map.name }}</h3>
               <p class="adv-hint">
                 {{ map.mimeType }} ·
-                <template v-if="map.kind === 'battle'">{{ map.widthCells }} × {{ map.heightCells }} 格</template>
+                <template v-if="map.kind === 'battle'">
+                  {{ map.widthCells }} × {{ map.heightCells }} 格 · {{ gridScaleLabel(map.gridScale) }}
+                  · 已标海拔 {{ elevationCount(map) }} 格
+                </template>
                 <template v-else>场景图，无网格宽高</template>
               </p>
               <div v-if="isOwner" class="adv-actions wrap">
@@ -299,6 +410,12 @@ async function removeMap(map) {
                   :disabled="roomState.busy"
                   @click="selectScene(map.id)"
                 >设为探索场景</button>
+                <button
+                  v-if="map.kind === 'battle'"
+                  type="button"
+                  class="adv-btn primary small"
+                  @click="openElevationEditor(map)"
+                >编辑格子海拔</button>
                 <button type="button" class="adv-btn ghost small" @click="startEdit(map)">改名 / 改尺寸</button>
                 <button type="button" class="adv-btn danger-ghost small" :disabled="roomState.busy" @click="removeMap(map)">删除</button>
               </div>
@@ -307,5 +424,85 @@ async function removeMap(map) {
         </article>
       </div>
     </section>
+
+    <!-- 地图格子海拔画板弹窗（仅在地图管理页编辑） -->
+    <div
+      v-if="elevModalMap"
+      class="adv-editor-modal-backdrop"
+      @mouseup="stopElevationPainting"
+      @mouseleave="stopElevationPainting"
+      @click.self="closeElevationEditor"
+    >
+      <div class="adv-editor-modal adv-editor-modal-lg" role="dialog" aria-modal="true" aria-label="编辑地图格子海拔">
+        <div class="adv-panel-head">
+          <div>
+            <h3>编辑地图海拔 · {{ elevModalMap.name }}</h3>
+            <p class="adv-hint">
+              {{ elevModalMap.widthCells }} × {{ elevModalMap.heightCells }} 格（{{ gridScaleLabel(elevModalMap.gridScale) }}）
+              · 点击或按住拖拽涂抹海拔值（单位：米；0 表示默认平地）。已标注 {{ elevNonZeroCount }} 格。
+            </p>
+          </div>
+          <button type="button" class="adv-btn ghost small" @click="closeElevationEditor">关闭</button>
+        </div>
+
+        <div class="adv-elev-toolbar">
+          <span class="adv-hint">画笔海拔：</span>
+          <button
+            v-for="val in ELEV_PRESETS"
+            :key="val"
+            type="button"
+            class="adv-cat-btn"
+            :class="{ active: elevBrush === val }"
+            @click="elevBrush = val"
+          >
+            {{ val > 0 ? `+${val}m` : (val === 0 ? '0 清除' : `${val}m`) }}
+          </button>
+          <label class="adv-elev-custom">
+            <span>自定义</span>
+            <input v-model.number="elevBrush" class="adv-input" type="number" min="-99" max="99" step="1" />
+          </label>
+          <button type="button" class="adv-btn danger-ghost small" @click="clearAllElevation">清空全部</button>
+        </div>
+
+        <div class="adv-elev-board-wrap">
+          <div
+            class="adv-elev-board"
+            :style="{
+              aspectRatio: `${elevModalMap.widthCells} / ${elevModalMap.heightCells}`,
+              width: `min(100%, calc(56vh * ${elevModalMap.widthCells / Math.max(1, elevModalMap.heightCells)}))`,
+              gridTemplateColumns: `repeat(${elevModalMap.widthCells}, 1fr)`,
+              gridTemplateRows: `repeat(${elevModalMap.heightCells}, 1fr)`,
+            }"
+          >
+            <img
+              v-if="mapImages.urls[elevModalMap.id]"
+              class="adv-elev-bg"
+              :src="mapImages.urls[elevModalMap.id]"
+              :alt="elevModalMap.name"
+              draggable="false"
+            />
+            <div
+              v-for="cell in elevCellsList"
+              :key="cell.key"
+              class="adv-elev-cell"
+              :class="{ 'has-elev': cell.val !== 0 }"
+              :style="{ backgroundColor: elevationFillColor(cell.val) }"
+              :title="`(${cell.x}, ${cell.y}) 海拔 ${cell.val >= 0 ? '+' : ''}${cell.val}m`"
+              @mousedown.prevent="onElevationMouseDown(cell.key)"
+              @mouseenter="onElevationMouseEnter(cell.key)"
+            >
+              <span v-if="cell.val !== 0">{{ cell.val > 0 ? `+${cell.val}` : cell.val }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="adv-actions" style="justify-content:flex-end;margin-top:12px;">
+          <button type="button" class="adv-btn ghost" @click="closeElevationEditor">取消</button>
+          <button type="button" class="adv-btn primary" :disabled="roomState.busy" @click="saveElevation">
+            {{ roomState.busy ? '保存中…' : '保存海拔' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
